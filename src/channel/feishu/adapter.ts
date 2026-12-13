@@ -139,6 +139,25 @@ export class FeishuChannelAdapter implements ChannelAdapter {
     this.#state = "disconnected";
   }
 
+  /**
+   * 切网后旧 socket 的源地址已失效，只能关闭再重新建连。
+   * 订阅关系保留，不重复注册入站处理器。
+   */
+  async reconnect(): Promise<void> {
+    this.#state = "connecting";
+    this.#detail = undefined;
+
+    try {
+      await this.#transport.disconnect();
+      await this.#transport.connect();
+      this.#state = "connected";
+    } catch (error) {
+      this.#state = "failed";
+      this.#detail = errorMessageOf(error);
+      throw error;
+    }
+  }
+
   /** 用最小权限接口读取机器人自身信息，不要求已连接。 */
   async probe(): Promise<ChannelProbeResult> {
     const info = await this.#transport.probeBot();

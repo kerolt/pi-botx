@@ -105,6 +105,7 @@ const PANEL_REPORT: ChannelCommandPanelReport = {
 
 interface FakeAdapterOptions {
   syncCommands?: (commands: readonly ChannelCommandSpec[]) => Promise<ChannelCommandPanelReport>;
+  reconnect?: () => Promise<void>;
 }
 
 /** 不连接任何平台的适配器，只记录面板同步调用。 */
@@ -124,6 +125,10 @@ function fakeFactory(options: FakeAdapterOptions = {}): ChannelAdapterFactory {
 
       if (options.syncCommands !== undefined) {
         adapter.syncCommands = options.syncCommands;
+      }
+
+      if (options.reconnect !== undefined) {
+        adapter.reconnect = options.reconnect;
       }
 
       return adapter;
@@ -230,6 +235,92 @@ describe("ChannelManager 命令面板同步", () => {
     await manager.start();
 
     expect(calls).toBe(0);
+
+    await manager.stop();
+  });
+});
+
+describe("ChannelManager 网络重建", () => {
+  function secondBot(): Bot {
+    return { ...bot, id: "review-bot", credentialRef: "feishu-review" };
+  }
+
+  const credentials = {
+    "feishu-support": { appId: "test-app", appSecret: "test-secret" },
+    "feishu-review": { appId: "test-app", appSecret: "test-secret" },
+  };
+
+  /** 记录重建调用的假工厂，可按 Bot 注入失败。 */
+  function reconnectFactory(
+    calls: string[],
+    failures: Record<string, Error> = {},
+  ): ChannelAdapterFactory {
+    return {
+      channel: "feishu",
+      create: (target) => ({
+        capabilities: PANEL_CAPABILITIES,
+        start: async () => {},
+        stop: async () => {},
+        status: () => ({ state: "connected", updatedAt: new Date().toISOString() }),
+        send: async () => {
+          throw new Error("测试环境不发送消息");
+        },
+        reconnect: async () => {
+          calls.push(target.id);
+
+          const failure = failures[target.id];
+
+          if (failure !== undefined) {
+            throw failure;
+          }
+        },
+      }),
+    };
+  }
+
+  it("重建全部已连接渠道", async () => {
+    const calls: string[] = [];
+    const manager = createManager(
+      [bot, secondBot()],
+      new Map([["feishu", reconnectFactory(calls)]]),
+      credentials,
+    );
+
+    await manager.start();
+    await manager.reconnectAll();
+
+    expect(calls).toEqual(["support-bot", "review-bot"]);
+
+    await manager.stop();
+  });
+
+  it("单个失败不阻断其余渠道，失败原因汇总抛出", async () => {
+    const calls: string[] = [];
+    const manager = createManager(
+      [bot, secondBot()],
+      new Map([["feishu", reconnectFactory(calls, { "support-bot": new Error("握手超时") })]]),
+      credentials,
+    );
+
+    await manager.start();
+
+    const error = await manager.reconnectAll().catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(AggregateError);
+    expect((error as AggregateError).errors.map((entry) => (entry as Error).message)).toEqual([
+      "Bot support-bot 重建连接失败：握手超时",
+    ]);
+    expect(calls).toEqual(["support-bot", "review-bot"]);
+
+    await manager.stop();
+  });
+
+  it("未实现重建的适配器直接跳过", async () => {
+    const manager = panelManager(fakeFactory());
+
+    await manager.start();
+
+    await expect(manager.reconnectAll()).resolves.toBeUndefined();
 
     await manager.stop();
   });

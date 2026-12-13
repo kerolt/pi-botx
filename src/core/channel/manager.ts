@@ -196,6 +196,32 @@ export class ChannelManager {
   }
 
   /**
+   * 网络变化后重建全部已连接的渠道。逐个执行，
+   * 单个失败不阻断其余渠道，失败原因汇总抛出。
+   */
+  async reconnectAll(): Promise<void> {
+    const failures: unknown[] = [];
+
+    for (const [botId, adapter] of [...this.#adapters.entries()]) {
+      if (adapter.reconnect === undefined) {
+        continue;
+      }
+
+      try {
+        await adapter.reconnect();
+      } catch (error) {
+        failures.push(
+          new ChannelError(`Bot ${botId} 重建连接失败：${messageOf(error)}`, { kind: "upstream" }),
+        );
+      }
+    }
+
+    if (failures.length > 0) {
+      throw new AggregateError(failures, "渠道重建连接失败");
+    }
+  }
+
+  /**
    * 用真实凭据执行一次最小权限的平台调用。不要求适配器已经连接：
    * 已连接时复用现有适配器，否则新建一个不启动的适配器。
    */

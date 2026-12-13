@@ -131,6 +131,11 @@ export interface ChannelAdapter {
   stop(): Promise<void>;
   /** 返回当前连接状态，不触发网络请求。 */
   status(): ChannelStatus;
+  /**
+   * 按当前网络重建连接：关闭旧连接后重新建立。
+   * 失败时抛出并保留失败原因，调用方按尽力而为处理。
+   */
+  reconnect?(): Promise<void>;
   send(message: OutboundMessage): Promise<DeliveryReceipt>;
   /** 创建平台流并执行生产者；渠道不支持流式时可以不实现。 */
   stream?(

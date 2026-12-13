@@ -18,6 +18,7 @@ import type { ReloadedBot, ReloadResult } from "../core/control/types.js";
 import { DeliveryService } from "../core/delivery/service.js";
 import type { Bot } from "../core/domain/bot.js";
 import { Gateway } from "../core/gateway/gateway.js";
+import { NetworkWatcher } from "../core/network/index.js";
 import { loadPersonas } from "../core/persona/loader.js";
 import { PiRuntime } from "../core/runtime/runtime.js";
 import { StateStore } from "../core/state/store.js";
@@ -59,6 +60,7 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
   let control: ControlServer | undefined;
   let lock: RunLock | undefined;
   let service: ControlService | undefined;
+  let networkWatcher: NetworkWatcher | undefined;
   let reloadPromise: Promise<ReloadResult> | undefined;
 
   try {
@@ -117,6 +119,17 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
     });
     await channelManager.start();
 
+    // 切网后旧 socket 的源地址失效，监听默认路由变化即时重建。
+    networkWatcher = new NetworkWatcher({
+      onChange: async () => {
+        await requireDefined(channelManager, "渠道管理器未初始化").reconnectAll();
+      },
+      onError: (error) => {
+        console.error(`[network] 网络监听失败：${messageOf(error)}`);
+      },
+    });
+    networkWatcher.start();
+
     // 渠道与其他服务就绪后再唤醒恢复队列。
     gateway.resumeScheduling();
 
@@ -138,7 +151,7 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
     });
     control.attach(service);
   } catch (error) {
-    await stopResources(control, delivery, channelManager, gateway, state, lock);
+    await stopResources(networkWatcher, control, delivery, channelManager, gateway, state, lock);
     throw error;
   }
 
@@ -147,6 +160,7 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
   const readyManager = requireDefined(channelManager, "渠道管理器未初始化");
   const readyDelivery = requireDefined(delivery, "投递服务未初始化");
   const readyControl = requireDefined(control, "控制服务未初始化");
+  const readyNetwork = requireDefined(networkWatcher, "网络监听未初始化");
   const readyLock = requireDefined(lock, "进程锁未获取");
 
   let stopped = false;
@@ -166,6 +180,7 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
 
       stopped = true;
       await stopResources(
+        readyNetwork,
         readyControl,
         readyDelivery,
         readyManager,
@@ -347,6 +362,7 @@ function messageOf(error: unknown): string {
 }
 
 async function stopResources(
+  networkWatcher: NetworkWatcher | undefined,
   control: ControlServer | undefined,
   delivery: DeliveryService | undefined,
   channelManager: ChannelManager | undefined,
@@ -363,6 +379,13 @@ async function stopResources(
   // 避免重叠启动在旧进程释放前拿到独占权并改写运行任务。
   try {
     control?.markUnavailable();
+  } catch (error) {
+    record(error);
+  }
+
+  // 先停网络监听，避免关闭过程中因切网再次重建连接。
+  try {
+    await networkWatcher?.stop();
   } catch (error) {
     record(error);
   }
