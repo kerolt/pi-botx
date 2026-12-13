@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { translateSessionEvent } from "../../src/core/runtime/events.js";
 
 type MessageUpdateEvent = Extract<AgentSessionEvent, { type: "message_update" }>;
+type MessageEndEvent = Extract<AgentSessionEvent, { type: "message_end" }>;
 type AssistantMessage = Extract<
   MessageUpdateEvent["assistantMessageEvent"],
   { type: "text_delta" }
@@ -68,10 +69,13 @@ describe("translateSessionEvent", () => {
       assistantMessageEvent: { type: "error", reason: "error", error },
     };
 
-    expect(translateSessionEvent(event)).toEqual({ type: "error", message: "请求被拒绝" });
+    expect(translateSessionEvent(event)).toEqual({
+      type: "error",
+      message: "上游调用失败：请求被拒绝",
+    });
   });
 
-  it("模型错误缺少说明时使用默认文案", () => {
+  it("模型错误缺少说明时只回固定说明", () => {
     const error = assistantMessage({ stopReason: "error" });
     const event: MessageUpdateEvent = {
       type: "message_update",
@@ -79,7 +83,47 @@ describe("translateSessionEvent", () => {
       assistantMessageEvent: { type: "error", reason: "error", error },
     };
 
-    expect(translateSessionEvent(event)).toEqual({ type: "error", message: "模型请求失败" });
+    expect(translateSessionEvent(event)).toEqual({ type: "error", message: "上游调用失败" });
+  });
+
+  it("message_end 携带错误收尾时上报上游失败", () => {
+    const event: MessageEndEvent = {
+      type: "message_end",
+      message: assistantMessage({
+        stopReason: "error",
+        errorMessage: 'OpenCode Go: Post "https://api": ECONNRESET',
+      }),
+    };
+
+    expect(translateSessionEvent(event)).toEqual({
+      type: "error",
+      message: '上游调用失败：OpenCode Go: Post "https://api": ECONNRESET',
+    });
+  });
+
+  it("message_end 错误缺少说明时只回固定说明", () => {
+    const event: MessageEndEvent = {
+      type: "message_end",
+      message: assistantMessage({ stopReason: "error" }),
+    };
+
+    expect(translateSessionEvent(event)).toEqual({ type: "error", message: "上游调用失败" });
+  });
+
+  it("message_end 正常结束或非助手消息不产生错误事件", () => {
+    expect(
+      translateSessionEvent({
+        type: "message_end",
+        message: assistantMessage({ stopReason: "stop" }),
+      }),
+    ).toBeUndefined();
+
+    expect(
+      translateSessionEvent({
+        type: "message_end",
+        message: { role: "user", content: "你好", timestamp: 0 },
+      }),
+    ).toBeUndefined();
   });
 
   it("转换工具开始、更新与结束", () => {

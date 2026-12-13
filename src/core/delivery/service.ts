@@ -460,7 +460,9 @@ export function composeFinalText(text: string, state: TurnTerminalState, error?:
     return text;
   }
 
-  const notice = state === "cancelled" ? "已取消执行。" : `执行失败：${error ?? "未知错误"}`;
+  // 错误原因已经是一句面向用户的提示时直接使用，不再叠加前缀。
+  const reason = error === undefined || error.trim() === "" ? undefined : error;
+  const notice = state === "cancelled" ? "已取消执行。" : (reason ?? "执行失败：未知错误");
 
   return text === "" ? notice : `${text}\n\n${notice}`;
 }

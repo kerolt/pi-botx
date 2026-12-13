@@ -44,7 +44,17 @@ export type RuntimeEvent =
 
 export type RuntimeEventListener = (event: RuntimeEvent) => void;
 
-const DEFAULT_ERROR_MESSAGE = "模型请求失败";
+const UPSTREAM_FAILURE = "上游调用失败";
+
+/** 上游调用失败的提示：固定说明加可选错误摘要。 */
+function upstreamFailure(errorMessage: string | undefined): RuntimeEvent {
+  const summary = errorMessage?.trim() ?? "";
+
+  return {
+    type: "error",
+    message: summary === "" ? UPSTREAM_FAILURE : `${UPSTREAM_FAILURE}：${summary}`,
+  };
+}
 
 /**
  * 把 Pi SDK 的会话事件转换为 `pi-im` 的运行时事件：
@@ -65,10 +75,20 @@ export function translateSessionEvent(event: AgentSessionEvent): RuntimeEvent | 
       }
 
       if (update.type === "error") {
-        return { type: "error", message: update.error.errorMessage ?? DEFAULT_ERROR_MESSAGE };
+        return upstreamFailure(update.error.errorMessage);
       }
 
       return undefined;
+    }
+    case "message_end": {
+      const message = event.message;
+
+      // 上游失败以错误消息收尾时正文为空，错误原因只在消息对象上。
+      if (message.role !== "assistant" || message.stopReason !== "error") {
+        return undefined;
+      }
+
+      return upstreamFailure(message.errorMessage);
     }
     case "tool_execution_start":
       return {

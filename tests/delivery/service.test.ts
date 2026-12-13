@@ -81,8 +81,8 @@ describe("composeFinalText", () => {
   });
 
   it("失败时追加明确通知", () => {
-    expect(composeFinalText("部分输出", "failed", "模型请求超时")).toBe(
-      "部分输出\n\n执行失败：模型请求超时",
+    expect(composeFinalText("部分输出", "failed", "上游调用失败：模型请求超时")).toBe(
+      "部分输出\n\n上游调用失败：模型请求超时",
     );
   });
 
@@ -91,7 +91,7 @@ describe("composeFinalText", () => {
   });
 
   it("保留流中已发送的空白，确保终态可以追加完整通知", () => {
-    expect(composeFinalText(" ", "failed", "超时")).toBe(" \n\n执行失败：超时");
+    expect(composeFinalText(" ", "failed", "上游调用失败：超时")).toBe(" \n\n上游调用失败：超时");
   });
 
   it("取消时追加取消通知", () => {

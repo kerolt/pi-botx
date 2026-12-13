@@ -181,7 +181,7 @@ describe("命令卡片投递", () => {
     expect(block).toMatchObject({
       kind: "card",
       tone: "error",
-      footer: "执行失败：会话文件损坏",
+      footer: "会话文件损坏",
     });
   });
 
