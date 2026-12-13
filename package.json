@@ -1,6 +1,6 @@
 {
   "name": "@kerolt/pi-im",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "通过 Pi SDK 与消息渠道连接的后台网关",
   "type": "module",
   "license": "MIT",
