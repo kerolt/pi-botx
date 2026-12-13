@@ -26,6 +26,9 @@ interface StreamState {
   readonly promise: Promise<DeliveryReceipt>;
 }
 
+/** 回合处理期间挂在入站消息上的表情，飞书平台的表情类型标识。 */
+const PROCESSING_REACTION = "OnIt";
+
 interface TurnDeliveryContext {
   readonly message: ReturnType<typeof parseInboundMessage>;
   readonly adapter: ChannelAdapter;
@@ -34,6 +37,14 @@ interface TurnDeliveryContext {
   text: string;
   card?: CardBlock;
   stream?: StreamState;
+  /** 处理中表情的添加结果，收尾时据此撤销。 */
+  reaction?: Promise<ReactionHandle | undefined>;
+}
+
+/** 已添加到入站消息上的处理中表情。 */
+interface ReactionHandle {
+  readonly messageId: string;
+  readonly reactionId: string;
 }
 
 /**
@@ -236,6 +247,10 @@ export class DeliveryService {
       text: "",
     };
 
+    if (message.messageId !== undefined) {
+      context.reaction = this.#addProcessingReaction(adapter, message.messageId);
+    }
+
     if (!context.isCommand && adapter.capabilities.streaming && adapter.stream !== undefined) {
       const probe: OutboundMessage = {
         target: message.target,
@@ -306,16 +321,59 @@ export class DeliveryService {
 
     this.#contexts.delete(turnId);
 
-    const receipt =
-      context.card === undefined
-        ? await this.#deliver(context, composeFinalText(context.text, state, error))
-        : await this.#deliverCard(context, finalCardOf(context.card, state, error));
+    try {
+      const receipt =
+        context.card === undefined
+          ? await this.#deliver(context, composeFinalText(context.text, state, error))
+          : await this.#deliverCard(context, finalCardOf(context.card, state, error));
 
-    if (receipt === undefined) {
+      if (receipt === undefined) {
+        return;
+      }
+
+      this.#saveReceipt(turnId, context, receipt);
+    } finally {
+      // 无论投递成败都撤销处理中表情，避免表情永久挂在用户消息上。
+      await this.#removeProcessingReaction(context);
+    }
+  }
+
+  /**
+   * 在入站消息上添加处理中表情。失败不影响回合：
+   * 表情是辅助信号，不能因为平台权限或频率限制阻断回答的投递。
+   */
+  async #addProcessingReaction(
+    adapter: ChannelAdapter,
+    messageId: string,
+  ): Promise<ReactionHandle | undefined> {
+    if (adapter.addReaction === undefined) {
+      return undefined;
+    }
+
+    try {
+      const reactionId = await adapter.addReaction(messageId, PROCESSING_REACTION);
+
+      return { messageId, reactionId };
+    } catch (error) {
+      console.warn(`[pi-im:delivery] 添加处理中表情失败：${String(error)}`);
+
+      return undefined;
+    }
+  }
+
+  /** 回答投递完毕后才撤销处理中表情。 */
+  async #removeProcessingReaction(context: TurnDeliveryContext): Promise<void> {
+    const handle = context.reaction === undefined ? undefined : await context.reaction;
+
+    if (handle === undefined || context.adapter.removeReaction === undefined) {
       return;
     }
 
-    this.#saveReceipt(turnId, context, receipt);
+    try {
+      await context.adapter.removeReaction(handle.messageId, handle.reactionId);
+    } catch (error) {
+      console.warn(`[pi-im:delivery] 撤销处理中表情失败：${String(error)}`);
+    }
   }
 
   /** 发送命令卡片；渠道不支持卡片时退为文本。 */

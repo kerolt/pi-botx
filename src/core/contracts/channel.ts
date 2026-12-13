@@ -144,6 +144,18 @@ export interface ChannelAdapter {
     options?: StreamDeliveryOptions,
   ): Promise<DeliveryReceipt>;
   /**
+   * 给一条平台消息添加表情回复，返回平台分配的表情回复 ID。
+   * 用于在回合处理期间给出不刷屏的状态提示。
+   */
+  addReaction?(messageId: string, emojiType: string): Promise<string>;
+  /** 删除自己添加的表情回复，按 ID 精确删除，不影响他人的表情。 */
+  removeReaction?(messageId: string, reactionId: string): Promise<void>;
+  /**
+   * 即时切换流式能力，不重建连接。
+   * 渠道不支持卡片时强制关闭，避免出现无法渲染的流。
+   */
+  setStreaming?(enabled: boolean): void;
+  /**
    * 用真实凭据做一次最小权限的平台调用，不要求适配器已经连接。
    * 失败时抛出带平台错误码与说明的错误。
    */

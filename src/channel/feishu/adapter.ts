@@ -91,7 +91,7 @@ export class FeishuChannelAdapter implements ChannelAdapter {
     this.capabilities = {
       channel: CHANNEL_ID,
       threads: true,
-      streaming: (options.streaming ?? true) && cards,
+      streaming: (bot.streaming ?? options.streaming ?? true) && cards,
       markdown: true,
       cards,
       media: { image: true, file: true },
@@ -324,6 +324,19 @@ export class FeishuChannelAdapter implements ChannelAdapter {
     } catch (error) {
       return failureReceipt(target, error);
     }
+  }
+
+  async addReaction(messageId: string, emojiType: string): Promise<string> {
+    return await this.#transport.addReaction(messageId, emojiType);
+  }
+
+  async removeReaction(messageId: string, reactionId: string): Promise<void> {
+    await this.#transport.removeReaction(messageId, reactionId);
+  }
+
+  /** 即时切换流式：下一个回合按新能力选择发送方式，现有连接不受影响。 */
+  setStreaming(enabled: boolean): void {
+    this.capabilities.streaming = enabled && this.capabilities.cards;
   }
 
   /** 发起网络请求前校验投递目标属于当前 Bot。 */

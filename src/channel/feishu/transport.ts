@@ -73,6 +73,10 @@ export interface FeishuTransport {
   downloadMessageResource(messageId: string, fileKey: string, type: ResourceType): Promise<Buffer>;
   /** 读取被回复消息的发送者，用于确认群聊回复针对当前 Bot。 */
   getMessage(messageId: string): Promise<FeishuMessageSender | undefined>;
+  /** 给消息添加表情回复，返回 reaction_id。 */
+  addReaction(messageId: string, emojiType: string): Promise<string>;
+  /** 删除自己添加的表情回复。 */
+  removeReaction(messageId: string, reactionId: string): Promise<void>;
   /** 更新已发送卡片的内容。 */
   /** 当前 Bot 的 open_id，来自 SDK 连接后的机器人身份。 */
   botOpenId(): string | undefined;
@@ -190,6 +194,26 @@ export function wrapLarkChannel(channel: LarkChannel): FeishuTransport {
               ...(sender.id === undefined ? {} : { senderId: sender.id }),
               ...(sender.sender_type === undefined ? {} : { senderType: sender.sender_type }),
             };
+      }),
+    addReaction: (messageId, emojiType) =>
+      withTransportError("飞书添加表情回复", async () => {
+        const response = await channel.rawClient.im.v1.messageReaction.create({
+          path: { message_id: messageId },
+          data: { reaction_type: { emoji_type: emojiType } },
+        });
+        const reactionId = response.data?.reaction_id;
+
+        if (reactionId === undefined || reactionId === "") {
+          throw new Error("飞书表情回复接口没有返回 reaction_id");
+        }
+
+        return reactionId;
+      }),
+    removeReaction: (messageId, reactionId) =>
+      withTransportError("飞书删除表情回复", async () => {
+        await channel.rawClient.im.v1.messageReaction.delete({
+          path: { message_id: messageId, reaction_id: reactionId },
+        });
       }),
     botOpenId: () => channel.botIdentity?.openId,
     probeBot: () =>
