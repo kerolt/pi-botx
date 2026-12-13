@@ -52,6 +52,11 @@ export interface CommandServices {
    * `model` 为 undefined 时清除默认模型。
    */
   switchModel: (botId: string, model: ModelRef | undefined) => Promise<Bot>;
+  /**
+   * 切换 Bot 的流式回复：写配置文件并就地调整渠道能力，下一个回合生效。
+   * 已投入的回合沿用原有发送方式。
+   */
+  switchStreaming: (botId: string, streaming: boolean) => Promise<Bot>;
   deleteWorkspace: (targetKey: string) => void;
   setWorkspace: (targetKey: string, workspace: string) => Promise<void>;
 }
@@ -139,6 +144,8 @@ export async function executeCommand(
       return presetCard(services, bot, message);
     case "/model":
       return modelCard(services, bot, message, targetKey);
+    case "/streaming":
+      return streamingCard(services, bot, message);
     case "/workspace":
       return workspaceCard(services, bot, message, targetKey);
     case "/history":
@@ -523,6 +530,76 @@ async function clearModelCard(services: CommandServices, bot: Bot): Promise<Card
     sections: [
       { markdown: "已清除默认模型，新会话使用 Pi 默认模型。" },
       { markdown: "当前会话沿用原模型，发送 /new 后可使用 Pi 默认模型。" },
+    ],
+  });
+}
+
+const STREAMING_USAGE = "用法：/streaming on|off，省略参数时查看当前设置。";
+
+async function streamingCard(
+  services: CommandServices,
+  bot: Bot,
+  message: InboundMessage,
+): Promise<CardBlock> {
+  const argument = commandArgs(message)
+    .split(/\s+/)
+    .filter((part) => part !== "")[0];
+  const enabled = bot.streaming !== false;
+
+  if (argument === undefined) {
+    return commandCard({
+      title: "流式回复",
+      fields: [
+        { label: "当前", value: enabled ? "开启" : "关闭" },
+        {
+          label: "行为",
+          value: enabled
+            ? "一轮只创建一条卡片消息，内容持续更新，通知只在开头"
+            : "整段回答生成完毕后一次性发出，通知落在结尾",
+        },
+      ],
+      footer: STREAMING_USAGE,
+    });
+  }
+
+  if (!bot.access.admins.includes(message.sender.id)) {
+    return warningCard({
+      title: "流式回复",
+      sections: [{ markdown: "只有管理员可以切换流式回复。" }],
+    });
+  }
+
+  const requested = argument === "on" ? true : argument === "off" ? false : undefined;
+
+  if (requested === undefined) {
+    return commandCard({ title: "流式回复", sections: [{ markdown: STREAMING_USAGE }] });
+  }
+
+  if (requested === enabled) {
+    return commandCard({
+      title: "流式回复",
+      sections: [{ markdown: `流式回复已经是${requested ? "开启" : "关闭"}状态，无需切换。` }],
+    });
+  }
+
+  if (requested && bot.cards === false) {
+    return warningCard({
+      title: "流式回复",
+      sections: [{ markdown: "该 Bot 已关闭卡片，流式回复无法启用。先开启卡片再试。" }],
+    });
+  }
+
+  await services.switchStreaming(bot.id, requested);
+
+  return successCard({
+    title: "流式回复",
+    sections: [
+      { markdown: `已${requested ? "开启" : "关闭"}流式回复，下一个回合生效。` },
+      {
+        markdown: requested
+          ? "整轮回答在一张卡片里持续更新，通知只在回合开始时出现。"
+          : "回答生成完毕后一次性发出，通知落在结尾。",
+      },
     ],
   });
 }

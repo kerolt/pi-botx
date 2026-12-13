@@ -18,7 +18,7 @@ import type { PiRuntime } from "../runtime/runtime.js";
 import type { SessionHandle } from "../runtime/session-handle.js";
 import type { StateStore } from "../state/store.js";
 import type { SessionBinding, Turn } from "../state/types.js";
-import { persistBotModel, persistBotPersona } from "./bot-config.js";
+import { persistBotModel, persistBotPersona, persistBotStreaming } from "./bot-config.js";
 import { cardToText, errorCard } from "./cards.js";
 import {
   type CommandServices,
@@ -54,6 +54,8 @@ export interface GatewayOptions {
   paths: PiImPaths;
   /** 定时任务的渠道适配器查找，缺省时任务无法投递。 */
   jobAdapterFor?: (botId: string) => ChannelAdapter | undefined;
+  /** 渠道适配器查找，供聊天内切换流式时即时生效。 */
+  adapterFor?: (botId: string) => ChannelAdapter | undefined;
   /** 定时任务配置，缺省时按 `runtime.jobs` 展开默认值。 */
   jobs?: ResolvedJobsConfig;
   now?: () => Date;
@@ -78,6 +80,7 @@ export class Gateway {
   readonly schedule: ScheduleService;
   readonly jobRunner: JobRunner;
   readonly #runtime: PiRuntime;
+  readonly #adapterFor: (botId: string) => ChannelAdapter | undefined;
   readonly #bots = new Map<string, Bot>();
   readonly #personas: Map<string, PersonaPreset>;
   readonly #listeners = new Set<GatewayEventListener>();
@@ -98,6 +101,7 @@ export class Gateway {
     this.paths = options.paths;
     this.#runtime = options.runtime;
     this.state = options.state;
+    this.#adapterFor = options.adapterFor ?? (() => undefined);
     const jobsConfig = options.jobs ?? resolveJobsConfig(options.config.runtime);
     this.#jobsEnabled = jobsConfig.enabled;
     const now = options.now ?? (() => new Date());
@@ -169,6 +173,7 @@ export class Gateway {
 
         return updated;
       },
+      switchStreaming: async (botId, streaming) => await this.setBotStreaming(botId, streaming),
       deleteWorkspace: (targetKey) => {
         this.state.workspaces.delete(targetKey);
       },
@@ -309,6 +314,19 @@ export class Gateway {
 
   addPersona(persona: PersonaPreset): void {
     this.#personas.set(persona.id, persona);
+  }
+
+  /**
+   * 切换 Bot 的流式回复：先写配置文件，成功后更新内存并对运行中的渠道就地生效。
+   * 已投入的回合沿用原有发送方式，新回合按新能力选择。
+   */
+  async setBotStreaming(botId: string, streaming: boolean): Promise<Bot> {
+    const updated = await persistBotStreaming({ paths: this.paths, botId, streaming });
+
+    this.#bots.set(updated.id, updated);
+    this.#adapterFor(updated.id)?.setStreaming?.(streaming);
+
+    return updated;
   }
 
   /** 卡片按钮回答：交给交互协调器校验并结算。 */

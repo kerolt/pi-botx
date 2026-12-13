@@ -24,6 +24,12 @@ const COMMAND_LIST = [
     description: "管理当前聊天的定时任务",
   },
   { name: "/history", usage: "[1-30]", description: "查看会话最近消息" },
+  {
+    name: "/streaming",
+    usage: "[on|off]",
+    adminOnly: true,
+    description: "查看或即时切换流式回复",
+  },
 ] as const;
 
 export type CommandName = (typeof COMMAND_LIST)[number]["name"];

@@ -66,6 +66,7 @@ export async function botShowCommand(options: BotShowOptions): Promise<void> {
     ["工作区", bot.workspace],
     ["忙碌策略", bot.busyStrategy],
     ["卡片", bot.cards === false ? "停用" : "启用（渠道不支持时退为文本）"],
+    ["流式", bot.streaming === false ? "停用（整段发送）" : "启用（单条卡片持续更新）"],
     ["模型", bot.model === undefined ? "Pi 默认" : `${bot.model.provider}/${bot.model.id}`],
   ]);
 }
@@ -110,9 +111,36 @@ export async function botTestCommand(options: BotConnectOptions): Promise<void> 
   options.io.stdout(`详情：${result.detail}`);
 }
 
-async function channelRequest<T>(options: ControlCommandOptions, path: string): Promise<T> {
+export interface BotStreamingOptions extends BotConnectOptions {
+  paths: PiImPaths;
+  /** true 开启流式，false 关闭。 */
+  streaming: boolean;
+}
+
+/** 切换 Bot 的流式回复；写入配置并对运行中的网关即时生效。 */
+export async function botStreamingCommand(options: BotStreamingOptions): Promise<void> {
+  const bot = await channelRequest<BotDetail>(
+    options,
+    `/v1/bots/${encodeURIComponent(options.id)}/streaming`,
+    { streaming: options.streaming },
+  );
+
+  if (options.json) {
+    printJson(options.io, bot);
+    return;
+  }
+
+  options.io.stdout(`流式回复：${bot.streaming === false ? "已关闭" : "已开启"}`);
+  options.io.stdout("下一个回合生效，无需重启服务。");
+}
+
+async function channelRequest<T>(
+  options: ControlCommandOptions,
+  path: string,
+  body: unknown = {},
+): Promise<T> {
   try {
-    return await controlRequest<T>(options.socketPath, path, { method: "POST", body: {} });
+    return await controlRequest<T>(options.socketPath, path, { method: "POST", body });
   } catch (error) {
     if (isControlUnavailable(error)) {
       throw new CliError(

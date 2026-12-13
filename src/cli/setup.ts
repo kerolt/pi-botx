@@ -91,6 +91,7 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
       credentials,
       paths,
       jobAdapterFor: (botId) => channelManager?.adapterFor(botId),
+      adapterFor: (botId) => channelManager?.adapterFor(botId),
     });
     // 先允许持久接收（恢复 running → unknown），暂不调度。
     gateway.start({ schedule: false });

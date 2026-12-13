@@ -257,6 +257,13 @@ export class ControlServer {
         return service.testBot(testBotId);
       }
 
+      const streamingBotId = matchPath(path, /^\/v1\/bots\/([^/]+)\/streaming$/);
+      if (streamingBotId !== undefined) {
+        const raw = await readBody(request);
+
+        return service.setBotStreaming(streamingBotId, parseStreamingBody(raw));
+      }
+
       const turnId = matchPath(path, /^\/v1\/turns\/unknown\/([^/]+)\/resolve$/);
 
       if (turnId !== undefined) {
@@ -301,6 +308,23 @@ function parseBodyValue(raw: string): unknown {
   } catch {
     return trimmed;
   }
+}
+
+/** streaming 路由的请求体：只接受 { streaming: boolean }。 */
+function parseStreamingBody(raw: string): boolean {
+  const body = parseBodyValue(raw);
+
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ControlError(400, "streaming 请求体必须是对象");
+  }
+
+  const value = (body as { streaming?: unknown }).streaming;
+
+  if (typeof value !== "boolean") {
+    throw new ControlError(400, "streaming 必须是布尔值");
+  }
+
+  return value;
 }
 
 function matchPath(path: string, pattern: RegExp): string | undefined {

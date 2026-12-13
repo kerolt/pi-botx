@@ -21,6 +21,11 @@ export interface BotModelRequest extends BotConfigRequest {
   model: ModelRef | undefined;
 }
 
+export interface BotStreamingRequest extends BotConfigRequest {
+  /** true 使用流式回复，false 整段发送。 */
+  streaming: boolean;
+}
+
 /**
  * Bot 单字段配置写入：在 `withDataDirLock` 下读配置、替换目标 Bot、
  * 校验并原子写入。配置文件缺失或其中没有该 Bot 时直接报错，
@@ -71,4 +76,9 @@ export async function persistBotModel(request: BotModelRequest): Promise<Bot> {
 
     return { ...bot, model };
   });
+}
+
+/** 切换 Bot 的流式开关，返回写盘后的 Bot。 */
+export async function persistBotStreaming(request: BotStreamingRequest): Promise<Bot> {
+  return updateBotConfig(request, (bot) => ({ ...bot, streaming: request.streaming }));
 }

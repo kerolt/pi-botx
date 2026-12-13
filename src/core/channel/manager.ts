@@ -67,6 +67,11 @@ export class ChannelManager {
     return this.#adapters.get(botId);
   }
 
+  /** 即时切换某个 Bot 的流式能力，该 Bot 尚未连接时忽略。 */
+  setStreaming(botId: string, enabled: boolean): void {
+    this.#adapters.get(botId)?.setStreaming?.(enabled);
+  }
+
   async start(): Promise<void> {
     if (this.#started) {
       return;
@@ -289,6 +294,9 @@ export class ChannelManager {
   updateBot(bot: Bot, credentials: ChannelCredentials): void {
     this.#bots.set(bot.id, bot);
     this.#credentials = { ...this.#credentials, [bot.credentialRef]: credentials };
+
+    // 流式开关无需重建连接，重载配置时就地生效。
+    this.#adapters.get(bot.id)?.setStreaming?.(bot.streaming !== false);
   }
 
   /** 当前 Bot 正在使用的凭据，未加入时返回 undefined。 */

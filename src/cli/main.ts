@@ -286,6 +286,29 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     });
 
   bot
+    .command("streaming")
+    .argument("<id>", "Bot ID")
+    .argument("<state>", "on 或 off")
+    .description("切换流式回复，立即生效")
+    .option("--json", "JSON 输出")
+    .action(async (id: string, state: string, options: CommonOptions) => {
+      const { botStreamingCommand } = await import("./commands/bot.js");
+
+      if (state !== "on" && state !== "off") {
+        throw new Error("state 只接受 on 或 off");
+      }
+
+      await botStreamingCommand({
+        id,
+        streaming: state === "on",
+        paths: selectedPaths(program, options),
+        socketPath: currentSocketPath(program, options),
+        json: options.json ?? false,
+        io,
+      });
+    });
+
+  bot
     .command("add")
     .description("扫码添加机器人，已绑定的应用改写它的凭据")
     .option("--channel <id>", "扫码渠道")

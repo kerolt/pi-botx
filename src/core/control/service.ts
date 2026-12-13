@@ -255,6 +255,22 @@ export class ControlService {
     return this.#channelCall(() => this.#requireChannelManager().probe(id));
   }
 
+  /** 切换 Bot 的流式回复：写配置并对运行中的渠道即时生效。 */
+  async setBotStreaming(id: string, streaming: boolean): Promise<BotDetail> {
+    if (!this.#config.bots.some((bot) => bot.id === id)) {
+      throw new ControlError(404, `Bot 不存在：${id}`);
+    }
+
+    const updated = await this.#gateway.setBotStreaming(id, streaming);
+
+    this.#config = {
+      ...this.#config,
+      bots: this.#config.bots.map((bot) => (bot.id === id ? updated : bot)),
+    };
+
+    return this.getBot(id);
+  }
+
   getBot(id: string): BotDetail {
     const bot = this.#config.bots.find((candidate) => candidate.id === id);
 
@@ -267,6 +283,7 @@ export class ControlService {
       workspace: bot.workspace,
       busyStrategy: bot.busyStrategy,
       ...(bot.cards === undefined ? {} : { cards: bot.cards }),
+      ...(bot.streaming === undefined ? {} : { streaming: bot.streaming }),
       access: bot.access,
     };
   }

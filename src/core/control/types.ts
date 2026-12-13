@@ -45,6 +45,8 @@ export interface BotDetail extends BotSummary {
   busyStrategy: Bot["busyStrategy"];
   /** 渠道支持卡片时是否使用卡片，省略为启用。 */
   cards?: boolean;
+  /** 是否使用流式回复，省略为启用。 */
+  streaming?: boolean;
   access: Bot["access"];
 }
 
