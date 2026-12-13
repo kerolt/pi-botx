@@ -19,6 +19,14 @@ export NO_PROXY="$NO_PROXY,open.feishu.cn,larksuite.com"
 
 连接失败时错误信息只保留可读说明、平台返回码与 HTTP 状态码，不会包含请求体中的 `app_id` 与 `app_secret`。
 
+### 网络切换与长连接
+
+飞书事件走 WebSocket 长连接，连接建立时绑定了本机出口地址。主机换网（无线切有线、地址变更、VPN 重建）后旧连接无法转发到新路径，只能关闭重建。
+
+`core/network` 每 15 秒读一次轻量摘要：`os.networkInterfaces()` 的 IPv4 地址集合，加上 Linux 下 `/sys/class/net/*/operstate` 的运行状态。摘要变化时才执行 `ip -j route show default` 读默认路由；此外每 10 分钟无条件读一次完整快照，覆盖地址与接口状态都不变、只有 metric 或网关变化的切换。快照变化后调用 `ChannelManager.reconnectAll()` 重建全部已连接渠道。没有 iproute2 的平台退化为比较全部网卡的 IPv4 地址。
+
+重建期间仍继续轮询；重建完成后再发现的变化会追加一次重建。
+
 ## 安装
 
 ```bash
@@ -51,6 +59,7 @@ src/
 │   ├── state/         # SQLite 状态库、迁移与恢复记录
 │   ├── runtime/       # Pi SDK 会话运行时
 │   ├── gateway/       # 入站、访问控制、会话路由与调度
+│   ├── network/       # 默认路由监听与切网重建触发
 │   ├── channel/       # 渠道管理器与静态工厂
 │   ├── delivery/      # 统一投递与流式驱动
 │   └── control/       # HTTP/JSON over Unix Socket 控制服务
@@ -64,6 +73,7 @@ tests/
 ├── state/
 ├── runtime/
 ├── gateway/
+├── network/
 ├── channel/
 ├── delivery/
 ├── channel-feishu/
