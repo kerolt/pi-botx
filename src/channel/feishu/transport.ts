@@ -113,9 +113,28 @@ export function wrapLarkChannel(channel: LarkChannel): FeishuTransport {
     });
   };
 
+  /**
+   * 连接失败时 SDK 只 reject，不会关闭它自己创建的 WSClient。
+   * 该实例仍带着自动重连，不主动关闭会留在后台反复建连。
+   * 传 `force` 直接终止 socket，避免在失效路径上等待关闭。
+   */
+  const closeClient = (): void => {
+    const client = (
+      channel as unknown as { rawWsClient?: { close(options?: { force?: boolean }): void } }
+    ).rawWsClient;
+
+    client?.close({ force: true });
+  };
+
   return {
     connect: async () => {
-      await withTransportError("飞书连接", () => channel.connect());
+      try {
+        await withTransportError("飞书连接", () => channel.connect());
+      } catch (error) {
+        closeClient();
+        throw error;
+      }
+
       // connect 会重新注册内置处理器，晚于连接注册才能接管卡片回调。
       registerCardAction();
     },
