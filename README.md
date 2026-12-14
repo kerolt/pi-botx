@@ -19,13 +19,15 @@ export NO_PROXY="$NO_PROXY,open.feishu.cn,larksuite.com"
 
 连接失败时错误信息只保留可读说明、平台返回码与 HTTP 状态码，不会包含请求体中的 `app_id` 与 `app_secret`。
 
-### 网络切换与长连接
+### 长连接与连接恢复
 
-飞书事件走 WebSocket 长连接，连接建立时绑定了本机出口地址。主机换网（无线切有线、地址变更、VPN 重建）后旧连接无法转发到新路径，只能关闭重建。
+飞书事件走 WebSocket 长连接。连接建立时绑定本机出口地址，主机换网（无线切有线、地址变更、VPN 重建）后旧连接无法转发到新路径；上游不可达时链路也可能在没有 `close` 事件的情况下失效。
 
-`core/network` 每 15 秒读一次轻量摘要：`os.networkInterfaces()` 的 IPv4 地址集合，加上 Linux 下 `/sys/class/net/*/operstate` 的运行状态。摘要变化时才执行 `ip -j route show default` 读默认路由；此外每 10 分钟无条件读一次完整快照，覆盖地址与接口状态都不变、只有 metric 或网关变化的切换。快照变化后调用 `ChannelManager.reconnectAll()` 重建全部已连接渠道。没有 iproute2 的平台退化为比较全部网卡的 IPv4 地址。
+恢复只依赖连接结果。`core/network` 的巡检每 30 秒读一次各 Bot 的连接状态，非 `connected` 就重建，覆盖三种无人接手的情形：切网后重建失败、SDK 自带重连次数用尽、半开连接。切网后最长约 70 秒恢复（ping 间隔 30 秒加超时 10 秒加一轮巡检）。
 
-重建期间仍继续轮询；重建完成后再发现的变化会追加一次重建。
+飞书通道启用了 10 秒的 `pingTimeout`：服务端每 30 秒下发一次 ping，10 秒内没有收到任何入站帧就判定链路失效并终止 socket，让半开连接也转成一次可观察的状态变化。
+
+巡检与重建期间仍在继续；同一个 Bot 的上一轮重建结束时才进入下一轮。
 
 ## 安装
 
@@ -59,7 +61,7 @@ src/
 │   ├── state/         # SQLite 状态库、迁移与恢复记录
 │   ├── runtime/       # Pi SDK 会话运行时
 │   ├── gateway/       # 入站、访问控制、会话路由与调度
-│   ├── network/       # 默认路由监听与切网重建触发
+│   ├── network/       # 连接状态巡检与重连触发
 │   ├── channel/       # 渠道管理器与静态工厂
 │   ├── delivery/      # 统一投递与流式驱动
 │   └── control/       # HTTP/JSON over Unix Socket 控制服务

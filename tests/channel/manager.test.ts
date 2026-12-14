@@ -240,87 +240,88 @@ describe("ChannelManager 命令面板同步", () => {
   });
 });
 
-describe("ChannelManager 网络重建", () => {
-  function secondBot(): Bot {
-    return { ...bot, id: "review-bot", credentialRef: "feishu-review" };
-  }
-
-  const credentials = {
-    "feishu-support": { appId: "test-app", appSecret: "test-secret" },
-    "feishu-review": { appId: "test-app", appSecret: "test-secret" },
-  };
-
-  /** 记录重建调用的假工厂，可按 Bot 注入失败。 */
-  function reconnectFactory(
-    calls: string[],
-    failures: Record<string, Error> = {},
-  ): ChannelAdapterFactory {
-    return {
-      channel: "feishu",
-      create: (target) => ({
-        capabilities: PANEL_CAPABILITIES,
-        start: async () => {},
-        stop: async () => {},
-        status: () => ({ state: "connected", updatedAt: new Date().toISOString() }),
-        send: async () => {
-          throw new Error("测试环境不发送消息");
-        },
-        reconnect: async () => {
-          calls.push(target.id);
-
-          const failure = failures[target.id];
-
-          if (failure !== undefined) {
-            throw failure;
-          }
-        },
-      }),
-    };
-  }
-
-  it("重建全部已连接渠道", async () => {
-    const calls: string[] = [];
-    const manager = createManager(
-      [bot, secondBot()],
-      new Map([["feishu", reconnectFactory(calls)]]),
-      credentials,
-    );
+describe("ChannelManager 单渠道重连", () => {
+  it("支持重建的渠道返回 true", async () => {
+    const manager = panelManager(fakeFactory({ reconnect: async () => {} }));
 
     await manager.start();
-    await manager.reconnectAll();
 
-    expect(calls).toEqual(["support-bot", "review-bot"]);
+    expect(manager.reconnectable("support-bot")).toBe(true);
 
     await manager.stop();
   });
 
-  it("单个失败不阻断其余渠道，失败原因汇总抛出", async () => {
-    const calls: string[] = [];
-    const manager = createManager(
-      [bot, secondBot()],
-      new Map([["feishu", reconnectFactory(calls, { "support-bot": new Error("握手超时") })]]),
-      credentials,
-    );
-
-    await manager.start();
-
-    const error = await manager.reconnectAll().catch((thrown: unknown) => thrown);
-
-    expect(error).toBeInstanceOf(AggregateError);
-    expect((error as AggregateError).errors.map((entry) => (entry as Error).message)).toEqual([
-      "Bot support-bot 重建连接失败：握手超时",
-    ]);
-    expect(calls).toEqual(["support-bot", "review-bot"]);
-
-    await manager.stop();
-  });
-
-  it("未实现重建的适配器直接跳过", async () => {
+  it("未实现重建的渠道返回 false", async () => {
     const manager = panelManager(fakeFactory());
 
     await manager.start();
 
-    await expect(manager.reconnectAll()).resolves.toBeUndefined();
+    expect(manager.reconnectable("support-bot")).toBe(false);
+
+    await manager.stop();
+  });
+
+  it("reconnect 调用适配器并返回最新状态", async () => {
+    let calls = 0;
+    const manager = panelManager(
+      fakeFactory({
+        reconnect: async () => {
+          calls += 1;
+        },
+      }),
+    );
+
+    await manager.start();
+
+    const status = await manager.reconnect("support-bot");
+
+    expect(calls).toBe(1);
+    expect(status.botId).toBe("support-bot");
+    expect(status.state).toBe("connected");
+
+    await manager.stop();
+  });
+
+  it("重建失败抛出带原因的上游错误", async () => {
+    const manager = panelManager(
+      fakeFactory({
+        reconnect: async () => {
+          throw new Error("握手超时");
+        },
+      }),
+    );
+
+    await manager.start();
+
+    const error = await manager.reconnect("support-bot").catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ChannelError);
+    expect((error as ChannelError).message).toBe("Bot support-bot 重建连接失败：握手超时");
+    expect((error as ChannelError).kind).toBe("upstream");
+
+    await manager.stop();
+  });
+
+  it("渠道不支持重建时抛出冲突", async () => {
+    const manager = panelManager(fakeFactory());
+
+    await manager.start();
+
+    const error = await manager.reconnect("support-bot").catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ChannelError);
+    expect((error as ChannelError).kind).toBe("conflict");
+
+    await manager.stop();
+  });
+
+  it("适配器不存在时按首次连接处理", async () => {
+    const manager = panelManager(fakeFactory({ reconnect: async () => {} }));
+
+    const status = await manager.reconnect("support-bot");
+
+    expect(status.state).toBe("connected");
+    expect(manager.size).toBe(1);
 
     await manager.stop();
   });

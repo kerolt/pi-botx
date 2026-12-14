@@ -528,6 +528,9 @@ function transportOptions(credentials: ChannelCredentials): LarkChannelOptions {
     appSecret,
     ...(credentials.tenantBrand === "lark" ? { domain: Domain.Lark } : {}),
     includeRawEvent: true,
+    // 服务端下发 30 秒一次 ping，pong 通常在毫秒级返回。
+    // 10 秒内没有入站帧就判定链路失效并终止 socket，让 SDK 进入重连。
+    wsConfig: { pingTimeout: 10 },
     safety: { chatQueue: { enabled: false } },
     policy: { dmMode: "open", requireMention: false, respondToMentionAll: true },
     // 投递结果未知时不自动重发，由网关与人工处理。

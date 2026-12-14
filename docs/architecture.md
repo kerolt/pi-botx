@@ -76,7 +76,7 @@ src/
 | `state` | SQLite 连接、迁移、仓储和事务 |
 | `domain` | Bot、PersonaPreset、会话绑定和任务状态 |
 | `gateway` | 入站鉴权、触发判断、去重、任务接收和队列 |
-| `network` | 监听默认路由与出口地址，切网时触发渠道重建 |
+| `network` | 定时检查各 Bot 的连接状态，不健康时重建连接 |
 | `router` | 根据 Bot、聊天和话题定位 Pi Session |
 | `runtime` | 创建、恢复和释放 AgentSession |
 | `persona` | 读取 Markdown 人格并组合系统提示 |

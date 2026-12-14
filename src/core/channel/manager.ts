@@ -12,6 +12,7 @@ import type {
   InteractionAnswerOutcome,
 } from "../contracts/index.js";
 import type { Bot } from "../domain/bot.js";
+import type { ChannelConnectionControl } from "../network/index.js";
 import { ChannelError } from "./errors.js";
 
 export interface ChannelManagerOptions {
@@ -42,7 +43,7 @@ export interface ChannelRuntimeStatus {
  * 按静态工厂与启用的 Bot 创建渠道适配器，汇总真实连接状态。
  * 同一进程内每个 Bot 最多一个适配器。
  */
-export class ChannelManager {
+export class ChannelManager implements ChannelConnectionControl {
   readonly #options: ChannelManagerOptions;
   readonly #bots = new Map<string, Bot>();
   #credentials: ResolvedCredentials;
@@ -200,30 +201,36 @@ export class ChannelManager {
     return disconnectedStatus(bot);
   }
 
+  /** 该 Bot 的渠道是否支持重建连接。 */
+  reconnectable(botId: string): boolean {
+    return this.#adapters.get(botId)?.reconnect !== undefined;
+  }
+
   /**
-   * 网络变化后重建全部已连接的渠道。逐个执行，
-   * 单个失败不阻断其余渠道，失败原因汇总抛出。
+   * 重建单个 Bot 的连接；适配器不存在时按首次连接处理。
+   * 失败时抛出带原因的错误，由调用方决定是否再次尝试。
    */
-  async reconnectAll(): Promise<void> {
-    const failures: unknown[] = [];
+  async reconnect(botId: string): Promise<ChannelRuntimeStatus> {
+    const bot = this.#requireBot(botId);
+    const adapter = this.#adapters.get(bot.id);
 
-    for (const [botId, adapter] of [...this.#adapters.entries()]) {
-      if (adapter.reconnect === undefined) {
-        continue;
-      }
-
-      try {
-        await adapter.reconnect();
-      } catch (error) {
-        failures.push(
-          new ChannelError(`Bot ${botId} 重建连接失败：${messageOf(error)}`, { kind: "upstream" }),
-        );
-      }
+    if (adapter === undefined) {
+      return this.connect(botId);
     }
 
-    if (failures.length > 0) {
-      throw new AggregateError(failures, "渠道重建连接失败");
+    if (adapter.reconnect === undefined) {
+      throw new ChannelError(`Bot ${bot.id} 的渠道不支持重建连接`, { kind: "conflict" });
     }
+
+    try {
+      await adapter.reconnect();
+    } catch (error) {
+      throw new ChannelError(`Bot ${bot.id} 重建连接失败：${messageOf(error)}`, {
+        kind: "upstream",
+      });
+    }
+
+    return statusOf(bot.id, adapter, this.#panels.get(bot.id));
   }
 
   /**
