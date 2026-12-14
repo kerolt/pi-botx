@@ -62,6 +62,13 @@ export const AccessPolicySchema = Type.Object(
 
 export type AccessPolicy = Static<typeof AccessPolicySchema>;
 
+/** 扩展清单项，写法见 ADR 0025。 */
+export const ExtensionPatternSchema = Type.String({
+  minLength: 1,
+  maxLength: 256,
+  pattern: "^\\S(?:.*\\S)?$",
+});
+
 /** 同一会话忙碌时的处理方式。插话使用 Pi 的 steering 机制。 */
 export const BusyStrategySchema = Type.Union([Type.Literal("queue"), Type.Literal("steer")]);
 
@@ -88,6 +95,11 @@ export const BotSchema = Type.Object(
      */
     streaming: Type.Optional(Type.Boolean()),
     access: AccessPolicySchema,
+    /**
+     * 该 Bot 额外加载的 Pi 扩展，与 `runtime.extensions` 合并。
+     * 省略或为空时继承全局清单；两级都为空表示不限制。
+     */
+    extensions: Type.Optional(Type.Array(ExtensionPatternSchema, { maxItems: 64 })),
     busyStrategy: BusyStrategySchema,
     enabled: Type.Boolean(),
     createdAt: Type.Optional(IsoTimestampSchema),

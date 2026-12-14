@@ -20,6 +20,10 @@ import type { Bot } from "../core/domain/bot.js";
 import { Gateway } from "../core/gateway/gateway.js";
 import { ConnectionWatchdog } from "../core/network/index.js";
 import { loadPersonas } from "../core/persona/loader.js";
+import {
+  extensionSelectionSummary,
+  extensionSelectionWarnings,
+} from "../core/runtime/extension-selection.js";
 import { PiRuntime } from "../core/runtime/runtime.js";
 import { StateStore } from "../core/state/store.js";
 
@@ -78,7 +82,9 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
       agentDir: paths.agentDir,
       sessionDir: join(paths.dataDir, "sessions"),
       builtinSkillPaths: builtinSkillPaths(),
+      extensions: config.runtime.extensions ?? [],
     });
+    logExtensionSelections(runtime, config.bots);
 
     state = StateStore.open({ path: join(paths.dataDir, "state.db") });
     const startedAt = new Date().toISOString();
@@ -195,6 +201,19 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
   };
 }
 
+/** 启动时输出每个 Bot 的扩展限制与未匹配标识。 */
+function logExtensionSelections(runtime: PiRuntime, bots: readonly Bot[]): void {
+  for (const bot of bots) {
+    const selection = runtime.describeExtensions(bot);
+
+    console.info(`[pi-im:extensions] ${bot.id} ${extensionSelectionSummary(selection)}`);
+
+    for (const warning of extensionSelectionWarnings(selection)) {
+      console.warn(`[pi-im:extensions] ${bot.id} ${warning}`);
+    }
+  }
+}
+
 /** 内建技能目录：发布产物中的 `dist/skills`。源码直接运行时不存在时跳过。 */
 function builtinSkillPaths(): string[] {
   const directory = fileURLToPath(new URL("../skills", import.meta.url));
@@ -233,7 +252,21 @@ async function reloadRuntime(
 
   const bots: ReloadedBot[] = [];
 
-  for (const bot of config.bots) {
+  // 扩展清单需要重启才重新解析，已有 Bot 保留启动时的清单。
+  const effectiveBots = config.bots.map((bot) => {
+    const previous = activeGateway.getBot(bot.id);
+
+    if (previous === undefined) {
+      return bot;
+    }
+
+    const next: Bot = { ...bot };
+    delete next.extensions;
+
+    return previous.extensions === undefined ? next : { ...next, extensions: previous.extensions };
+  });
+
+  for (const bot of effectiveBots) {
     const persona = personas.get(bot.personaId);
     const credential = credentials[bot.credentialRef];
 
@@ -296,7 +329,7 @@ async function reloadRuntime(
     }
   }
 
-  activeService.replaceSnapshot(config, personas, credentials);
+  activeService.replaceSnapshot({ ...config, bots: effectiveBots }, personas, credentials);
 
   return { bots, personas: addedPersonas };
 }

@@ -1,6 +1,6 @@
 import { type Static, Type } from "typebox";
 import { createParser } from "../contracts/validation.js";
-import { BotSchema } from "../domain/bot.js";
+import { BotSchema, ExtensionPatternSchema } from "../domain/bot.js";
 
 /** 配置文件格式版本。字段含义变化时递增。 */
 export const CONFIG_SCHEMA_VERSION = 1;
@@ -9,6 +9,11 @@ export const CONFIG_SCHEMA_VERSION = 1;
 export const RuntimeConfigSchema = Type.Object(
   {
     maxConcurrentTurns: Type.Integer({ minimum: 1, maximum: 64 }),
+    /**
+     * 全局扩展清单，所有 Bot 默认加载。
+     * 省略或为空表示不限制，沿用 Pi 全局资源。
+     */
+    extensions: Type.Optional(Type.Array(ExtensionPatternSchema, { maxItems: 64 })),
     /** 定时任务。字段均可省略，缺省时使用 `resolveJobsConfig()` 的默认值。 */
     jobs: Type.Optional(
       Type.Object(
@@ -83,7 +88,7 @@ export const parsePiImConfig = createParser(PiImConfigSchema, "PiImConfig");
 export function defaultPiImConfig(): PiImConfig {
   return {
     schemaVersion: CONFIG_SCHEMA_VERSION,
-    runtime: { maxConcurrentTurns: 4 },
+    runtime: { maxConcurrentTurns: 4, extensions: [] },
     bots: [],
   };
 }

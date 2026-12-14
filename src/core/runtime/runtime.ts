@@ -16,6 +16,12 @@ import {
 import type { Bot, ModelRef } from "../domain/bot.js";
 import type { PersonaPreset } from "../domain/persona.js";
 import { RuntimeError } from "./errors.js";
+import {
+  buildExtensionCatalog,
+  type ExtensionCatalog,
+  type ExtensionSelection,
+  selectExtensions,
+} from "./extension-selection.js";
 import { SessionHandle, type ThinkingLevel } from "./session-handle.js";
 
 type ResolvedModel = NonNullable<ReturnType<ModelRuntime["getModel"]>>;
@@ -27,6 +33,8 @@ export interface PiRuntimeOptions {
   sessionDir: string;
   /** 内建技能目录，发布产物中的 `dist/skills`。不存在时跳过。 */
   builtinSkillPaths?: string[];
+  /** 全局扩展清单，省略或为空表示沿用 Pi 全局资源。 */
+  extensions?: readonly string[];
 }
 
 export interface OpenSessionOptions {
@@ -60,17 +68,23 @@ export class PiRuntime {
   readonly sessionDir: string;
   readonly modelRuntime: ModelRuntime;
   readonly builtinSkillPaths: readonly string[];
+  readonly extensions: readonly string[];
+  readonly extensionCatalog: ExtensionCatalog;
 
   private constructor(
     agentDir: string,
     sessionDir: string,
     modelRuntime: ModelRuntime,
     builtinSkillPaths: readonly string[],
+    extensions: readonly string[],
+    extensionCatalog: ExtensionCatalog,
   ) {
     this.agentDir = agentDir;
     this.sessionDir = sessionDir;
     this.modelRuntime = modelRuntime;
     this.builtinSkillPaths = builtinSkillPaths;
+    this.extensions = extensions;
+    this.extensionCatalog = extensionCatalog;
   }
 
   static async create(options: PiRuntimeOptions): Promise<PiRuntime> {
@@ -81,7 +95,29 @@ export class PiRuntime {
       modelsPath: join(agentDir, "models.json"),
     });
 
-    return new PiRuntime(agentDir, sessionDir, modelRuntime, options.builtinSkillPaths ?? []);
+    const settingsManager = SettingsManager.create(agentDir, agentDir, {
+      projectTrusted: false,
+    });
+    await settingsManager.reload();
+    const extensionCatalog = await buildExtensionCatalog({
+      agentDir,
+      cwd: agentDir,
+      settingsManager,
+    });
+
+    return new PiRuntime(
+      agentDir,
+      sessionDir,
+      modelRuntime,
+      options.builtinSkillPaths ?? [],
+      options.extensions ?? [],
+      extensionCatalog,
+    );
+  }
+
+  /** 计算该 Bot 生效的扩展清单，供启动日志与诊断使用。 */
+  describeExtensions(bot: Bot): ExtensionSelection {
+    return selectExtensions(this.extensionCatalog, this.extensions, bot.extensions);
   }
 
   hasModel(provider: string, id: string): boolean {
@@ -98,6 +134,7 @@ export class PiRuntime {
     const settingsManager = SettingsManager.create(workspace, this.agentDir, {
       projectTrusted: false,
     });
+    const selection = this.describeExtensions(bot);
     const resourceLoader = await createResourceLoader({
       agentDir: this.agentDir,
       workspace,
@@ -106,6 +143,9 @@ export class PiRuntime {
       persona,
       settingsManager,
       builtinSkillPaths: this.builtinSkillPaths,
+      ...(selection.unrestricted
+        ? {}
+        : { selectedExtensionPaths: selection.selected.map((item) => item.entry.path) }),
     });
     const activeSessionDir = resolve(options.sessionDir ?? this.sessionDir);
     const sessionManager =
@@ -171,18 +211,27 @@ interface ResourceLoaderInput {
   persona: PersonaPreset;
   settingsManager: SettingsManager;
   builtinSkillPaths: readonly string[];
+  /** 允许加载的扩展入口；`undefined` 表示不限制。 */
+  selectedExtensionPaths?: readonly string[];
 }
 
 /**
  * 加载全局扩展、技能、提示模板与 MCP 配置，并显式加入
  * codemode、tool_search 和 MCP 三个内置扩展。
  * 人格声明的技能会过滤全局技能列表，工作区项目信任保持关闭。
+ * 提供扩展入口时只加载这些入口，跳过全局扩展发现。
  */
 async function createResourceLoader(input: ResourceLoaderInput): Promise<DefaultResourceLoader> {
   const loader = new DefaultResourceLoader({
     cwd: input.workspace,
     agentDir: input.agentDir,
     settingsManager: input.settingsManager,
+    ...(input.selectedExtensionPaths === undefined
+      ? {}
+      : {
+          noExtensions: true,
+          additionalExtensionPaths: [...input.selectedExtensionPaths],
+        }),
     extensionFactories: [
       { name: "codemode", factory: createCodemodeExtension(), replaceable: true },
       { name: "tool_search", factory: createToolSearchExtension(), replaceable: true },

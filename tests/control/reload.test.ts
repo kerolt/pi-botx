@@ -139,6 +139,22 @@ describe("POST /v1/reload", () => {
     expect(support?.name).toBe("改名后的机器人");
   });
 
+  it("已有 Bot 的扩展清单在重载后保持启动时的值", async () => {
+    await withDataDirLock(fixture.paths.dataDir, async () => {
+      const config = await readPiImConfigOrDefault(fixture.paths.configPath);
+      const updated = config.bots.map((bot) => ({
+        ...bot,
+        extensions: ["extensions/added-after-start.ts"],
+      }));
+
+      await writePiImConfigAtomic(fixture.paths.configPath, { ...config, bots: updated });
+    });
+
+    await reload();
+
+    expect(runtime.gateway.getBot("support-bot")?.extensions).toBeUndefined();
+  });
+
   it("凭据变化时重建连接，失败原因写入结果", async () => {
     const credentials = await readCredentialsFile(fixture.paths.credentialsPath);
 

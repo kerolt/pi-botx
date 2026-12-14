@@ -20,6 +20,7 @@ describe("defaultPiImConfig", () => {
     expect(parsePiImConfig(config)).toEqual(config);
     expect(config.schemaVersion).toBe(1);
     expect(config.runtime.maxConcurrentTurns).toBe(4);
+    expect(config.runtime.extensions).toEqual([]);
     expect(config.bots).toEqual([]);
   });
 });
@@ -106,6 +107,53 @@ describe("PiImConfig", () => {
     const config = { ...validConfig, bots: [{ ...botConfig, workspace: "relative/path" }] };
 
     expect(() => parsePiImConfig(config)).toThrow("PiImConfig 校验失败");
+  });
+
+  it("接受全局与 Bot 的扩展清单", () => {
+    const config = parsePiImConfig({
+      ...validConfig,
+      runtime: { maxConcurrentTurns: 8, extensions: ["npm:@scope/pi-shared", "extensions/a.ts"] },
+      bots: [{ ...botConfig, extensions: ["extensions/b.ts"] }],
+    });
+
+    expect(config.runtime.extensions).toEqual(["npm:@scope/pi-shared", "extensions/a.ts"]);
+    expect(config.bots[0]?.extensions).toEqual(["extensions/b.ts"]);
+  });
+
+  it("接受省略扩展清单的配置", () => {
+    const config = parsePiImConfig({ ...validConfig, runtime: { maxConcurrentTurns: 8 } });
+
+    expect(config.runtime.extensions).toBeUndefined();
+    expect(config.bots[0]?.extensions).toBeUndefined();
+  });
+
+  it("拒绝不合法的扩展清单项", () => {
+    for (const extensions of [[""], [" "], ["x".repeat(257)]]) {
+      expect(() =>
+        parsePiImConfig({
+          ...validConfig,
+          runtime: { maxConcurrentTurns: 8, extensions },
+        }),
+      ).toThrow("PiImConfig 校验失败");
+    }
+
+    expect(() =>
+      parsePiImConfig({
+        ...validConfig,
+        runtime: { maxConcurrentTurns: 8, extensions: [1] },
+      }),
+    ).toThrow("PiImConfig 校验失败");
+  });
+
+  it("拒绝超过 64 项的扩展清单", () => {
+    const extensions = Array.from({ length: 65 }, (_, index) => `extensions/${index}.ts`);
+
+    expect(() =>
+      parsePiImConfig({
+        ...validConfig,
+        runtime: { maxConcurrentTurns: 8, extensions },
+      }),
+    ).toThrow("PiImConfig 校验失败");
   });
 
   it("Schema 可以直接作为 JSON Schema 导出", () => {

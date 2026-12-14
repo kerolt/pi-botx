@@ -184,6 +184,8 @@ botId + channel + tenantOrDomain + chatId + threadId
 
 运行时只加载 agent directory 中的全局 extensions、skills、prompts 和 MCP 配置。工作区加载 `AGENTS.md` 等上下文文件，项目本地扩展和技能保持关闭。
 
+`runtime.extensions` 与 `bots[].extensions` 进一步选择加载哪些扩展，详见 ADR 0025。两级清单都为空时不限制；只有一级非空时按该级加载；两级都非空时取并集并按入口去重。清单非空时只加载匹配的入口，被排除的扩展不执行；`codemode`、`tool_search` 与 `mcp` 三个内置扩展始终加载。清单在启动时用 Pi 的包管理器解析一次，修改配置后需要重启 `pi-im`。
+
 ## 持久化
 
 `agentDir` 是 Pi 的共享目录，由 `PI_CODING_AGENT_DIR` 与 `--agent-dir` 控制。`dataDir` 是 pi-im 自己的数据目录，默认 `<agentDir>/im`，由 `PI_IM_DATA_DIR` 与全局 `--data-dir` 控制。运行时由启动层把 `<dataDir>/sessions` 显式传给 `PiRuntime`。

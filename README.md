@@ -125,7 +125,7 @@ tests/
 | 机器人凭据 | `<dataDir>/credentials.json`，权限 `0600` |
 | 人格文件 | `<dataDir>/personas/*.md` |
 
-`config.json` 包含 `schemaVersion`（当前为 `1`）、`runtime.maxConcurrentTurns`（1 到 64，默认 4）和 `bots` 数组。加载时校验 JSON 语法、Schema 与重复的 Bot ID，任一失败直接抛出 `ConfigError`。
+`config.json` 包含 `schemaVersion`（当前为 `1`）、`runtime.maxConcurrentTurns`（1 到 64，默认 4）、`runtime.extensions`、`runtime.jobs` 和 `bots` 数组。加载时校验 JSON 语法、Schema 与重复的 Bot ID，任一失败直接抛出 `ConfigError`。
 
 `credentials.json` 按凭据引用名分组，字段值可以是字面值，也可以是 `{ "env": "NAME" }` 形式的环境变量引用。文件权限不是 `0600` 时拒绝读取；引用的环境变量缺失或为空时直接报错。写入先落同目录临时文件并设为 `0600`，再用 `rename` 原子替换目标文件。
 
@@ -171,7 +171,10 @@ Frontmatter 保存 `id`、`name` 和可选的 `description`，正文是人格系
 资源加载通过 `DefaultResourceLoader` 完成：
 
 - 加载 agent directory 中的全局 extensions、skills、prompts 与 MCP 配置。
-- 显式加入 `codemode`、`tool_search` 和 MCP 三个内置扩展。
+- `runtime.extensions` 与 `bots[].extensions` 控制加载哪些扩展，标识写法与合并规则见 ADR 0025。
+- 两级清单都为空时不限制；只有一级非空时按该级加载；两级都非空时取并集并按入口去重。
+- 清单非空时只加载匹配的扩展入口，被排除的扩展不执行；`codemode`、`tool_search` 与 `mcp` 三个内置扩展始终加载。
+- 扩展清单在启动时解析一次，修改配置后需要重启 `pi-im` 才生效。
 - 工作区项目信任保持关闭，工作区 `.pi/extensions` 与项目本地资源不会加载。
 - PersonaPreset 的 `skills` 通过 `skillsOverride` 过滤全局技能列表，`tools` 映射为会话的初始工具选择。
 - IM 运行环境说明与人格快照追加到系统提示。
@@ -342,7 +345,7 @@ Pi 扩展通过 `ctx.ui` 发起的 `select`、`confirm` 与 `input` 请求会变
 
 PersonaPreset 输入是 Markdown Frontmatter 文件，按现有 TypeBox 校验；`persona update` 要求 Frontmatter ID 与目标一致。输入文件可以使用任意文件名，写入持久目录时统一按校验后的 ID 命名。
 
-Bot 的完整定义只存在于 `config.json`，CLI 不接收 Bot 定义文件。需要批量改动模型、工作区、访问策略这类字段时，直接编辑 `config.json` 再调用 `POST /v1/reload` 或重启服务。凭据只从 `credentials.json` 读入，不会出现在进程列表或输出中；扫码添加与重绑会写入新的凭据值，文件保持 `0600`。删除 Bot 只删除配置，保留凭据与历史会话。删除仍被 Bot 引用的人格会被拒绝。
+Bot 的完整定义只存在于 `config.json`，CLI 不接收 Bot 定义文件。需要批量改动模型、工作区、访问策略这类字段时，直接编辑 `config.json` 再调用 `POST /v1/reload` 或重启服务。`runtime.extensions` 与 `bots[].extensions` 只在启动时解析，修改后需要重启服务。凭据只从 `credentials.json` 读入，不会出现在进程列表或输出中；扫码添加与重绑会写入新的凭据值，文件保持 `0600`。删除 Bot 只删除配置，保留凭据与历史会话。删除仍被 Bot 引用的人格会被拒绝。
 
 Bot 的 `cards` 字段控制是否使用卡片交互：省略或 `true` 时，渠道支持卡片就用卡片（命令回复、交互提问与流式输出），渠道声明不支持时自动退为文本；设为 `false` 时，即使渠道支持卡片也全部走纯 Markdown 文本，流式输出同时关闭。`pi-im bot show` 显示当前取值。
 
