@@ -1,9 +1,9 @@
 import { readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { DeliveryReceipt } from "../../src/core/contracts/index.js";
-import type { CreateJobInput } from "../../src/core/jobs/service.js";
-import { createJobsTestEnv, JOB_ADMIN, JOB_CHAT, JOB_THREAD, type JobsTestEnv } from "./harness.js";
+import type { DeliveryReceipt } from "../../src/core/contracts/index.ts";
+import type { CreateJobInput } from "../../src/core/jobs/service.ts";
+import { createJobsTestEnv, JOB_ADMIN, JOB_CHAT, JOB_THREAD, type JobsTestEnv } from "./harness.ts";
 
 let env: JobsTestEnv;
 

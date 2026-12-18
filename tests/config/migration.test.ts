@@ -1,20 +1,20 @@
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ConfigError } from "../../src/core/config/errors.js";
+import { ConfigError } from "../../src/core/config/errors.ts";
 import {
   CURRENT_CONFIG_VERSION,
   configVersionOf,
   migrateConfigData,
-} from "../../src/core/config/migrate.js";
-import { defaultPiImConfig } from "../../src/core/config/schema.js";
+} from "../../src/core/config/migrate.ts";
+import { defaultPiImConfig } from "../../src/core/config/schema.ts";
 import {
   loadPiImConfigMigrating,
   readPiImConfigOrDefault,
   withDataDirLock,
-} from "../../src/core/config/store.js";
-import { botConfig } from "./fixtures.js";
-import { createTempDir, removeTempDir } from "./temp.js";
+} from "../../src/core/config/store.ts";
+import { botConfig } from "./fixtures.ts";
+import { createTempDir, removeTempDir } from "./temp.ts";
 
 let directory: string;
 let configPath: string;

@@ -1,7 +1,7 @@
 import { type Static, Type } from "typebox";
-import { createParser } from "../contracts/validation.js";
-import type { JobDelivery } from "../state/types.js";
-import { ControlError } from "./errors.js";
+import { createParser } from "../contracts/validation.ts";
+import type { JobDelivery } from "../state/types.ts";
+import { ControlError } from "./errors.ts";
 
 const TITLE = Type.String({ minLength: 1, maxLength: 128 });
 const BODY = Type.String({ minLength: 1, maxLength: 65536 });

@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PersonaPreset } from "../../src/core/domain/persona.js";
-import { GatewayError } from "../../src/core/gateway/errors.js";
-import type { GatewayEvent } from "../../src/core/gateway/events.js";
-import { Gateway } from "../../src/core/gateway/gateway.js";
-import { inbound } from "./fixtures.js";
+import type { PersonaPreset } from "../../src/core/domain/persona.ts";
+import { GatewayError } from "../../src/core/gateway/errors.ts";
+import type { GatewayEvent } from "../../src/core/gateway/events.ts";
+import { Gateway } from "../../src/core/gateway/gateway.ts";
+import { inbound } from "./fixtures.ts";
 import {
   createGateway,
   createGatewayTestEnv,
@@ -16,7 +16,7 @@ import {
   readEvidence,
   seedQueuedTurn,
   targetKeyOf,
-} from "./harness.js";
+} from "./harness.ts";
 
 let env: GatewayTestEnv | undefined;
 let gateway: Gateway | undefined;

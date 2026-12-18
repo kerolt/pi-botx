@@ -4,7 +4,7 @@ import {
   initTheme,
   type Theme,
 } from "@earendil-works/pi-coding-agent";
-import { RuntimeError } from "./errors.js";
+import { RuntimeError } from "./errors.ts";
 
 /** Pi 的全局主题实例键，与 SDK 内部使用同一个 `Symbol.for`。 */
 const THEME_KEY = Symbol.for("@earendil-works/pi-coding-agent:theme");

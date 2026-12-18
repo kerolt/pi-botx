@@ -1,5 +1,5 @@
-import type { InboundMessage } from "../contracts/message.js";
-import type { Bot } from "../domain/bot.js";
+import type { InboundMessage } from "../contracts/message.ts";
+import type { Bot } from "../domain/bot.ts";
 
 /** 访问控制拒绝原因，属于业务拒绝，不抛异常。 */
 export type AccessRejectionReason =

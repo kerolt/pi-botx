@@ -2,11 +2,11 @@ import { stat, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CliError, controlRequest } from "../../src/cli/client.js";
-import type { AgentRuntime } from "../../src/cli/setup.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import { removeStaleSocket } from "../../src/core/control/server.js";
+import { CliError, controlRequest } from "../../src/cli/client.ts";
+import type { AgentRuntime } from "../../src/cli/setup.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { removeStaleSocket } from "../../src/core/control/server.ts";
 import type {
   BotDetail,
   BotSummary,
@@ -14,10 +14,10 @@ import type {
   SessionSummary,
   StatusResponse,
   UnknownTurnSummary,
-} from "../../src/core/control/types.js";
-import type { PersonaPreset } from "../../src/core/domain/persona.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
-import { inbound } from "../gateway/fixtures.js";
+} from "../../src/core/control/types.ts";
+import type { PersonaPreset } from "../../src/core/domain/persona.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
+import { inbound } from "../gateway/fixtures.ts";
 
 let fixture: CliFixture;
 let runtime: AgentRuntime;

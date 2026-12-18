@@ -1,5 +1,5 @@
 import { registerApp } from "@larksuiteoapi/node-sdk";
-import type { ChannelOnboarding } from "../../core/contracts/channel.js";
+import type { ChannelOnboarding } from "../../core/contracts/channel.ts";
 
 /** 飞书应用需要的租户权限。 */
 export const FEISHU_TENANT_SCOPES = [

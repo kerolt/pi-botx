@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { normalize } from "@larksuiteoapi/node-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FeishuChannelAdapter } from "../../src/channel/feishu/adapter.js";
-import type { Bot } from "../../src/core/domain/bot.js";
-import { botFor } from "../gateway/harness.js";
-import { type RawEventOptions, rawEvent } from "./raw-event.js";
+import { FeishuChannelAdapter } from "../../src/channel/feishu/adapter.ts";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import { botFor } from "../gateway/harness.ts";
+import { type RawEventOptions, rawEvent } from "./raw-event.ts";
 
 let root: string;
 let bot: Bot;

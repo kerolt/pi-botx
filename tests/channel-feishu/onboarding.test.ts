@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEISHU_TENANT_SCOPES, feishuOnboarding } from "../../src/channel/feishu/onboarding.js";
+import { FEISHU_TENANT_SCOPES, feishuOnboarding } from "../../src/channel/feishu/onboarding.ts";
 
 describe("飞书 onboarding 权限", () => {
   it("预填命令面板所需的两个 scope", () => {

@@ -1,5 +1,5 @@
-import type { Bot } from "../../src/core/domain/bot.js";
-import type { PersonaPreset } from "../../src/core/domain/persona.js";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import type { PersonaPreset } from "../../src/core/domain/persona.ts";
 
 export const targetKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_test\u0001";
 

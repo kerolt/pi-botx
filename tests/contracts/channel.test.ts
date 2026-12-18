@@ -3,8 +3,8 @@ import {
   assertOutboundSupported,
   parseChannelCapabilities,
   parseChannelStatus,
-} from "../../src/core/contracts/channel.js";
-import { capabilities, outboundMessage } from "../fixtures.js";
+} from "../../src/core/contracts/channel.ts";
+import { capabilities, outboundMessage } from "../fixtures.ts";
 
 describe("ChannelCapabilities", () => {
   it("接受完整的能力声明", () => {

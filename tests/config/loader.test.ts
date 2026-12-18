@@ -1,10 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ConfigError } from "../../src/core/config/errors.js";
-import { loadPiImConfig } from "../../src/core/config/loader.js";
-import { botConfig } from "./fixtures.js";
-import { createTempDir, removeTempDir } from "./temp.js";
+import { ConfigError } from "../../src/core/config/errors.ts";
+import { loadPiImConfig } from "../../src/core/config/loader.ts";
+import { botConfig } from "./fixtures.ts";
+import { createTempDir, removeTempDir } from "./temp.ts";
 
 let directory: string;
 let configPath: string;

@@ -2,17 +2,17 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { lock } from "proper-lockfile";
-import { writeFileAtomic } from "./atomic.js";
-import { ConfigError } from "./errors.js";
-import { parseConfigText, parseConfigValue } from "./loader.js";
+import { writeFileAtomic } from "./atomic.ts";
+import { ConfigError } from "./errors.ts";
+import { parseConfigText, parseConfigValue } from "./loader.ts";
 import {
   type ConfigMigrationReport,
   CURRENT_CONFIG_VERSION,
   configVersionOf,
   migrateConfigData,
   versionTooHighError,
-} from "./migrate.js";
-import { defaultPiImConfig, type PiImConfig, parsePiImConfig } from "./schema.js";
+} from "./migrate.ts";
+import { defaultPiImConfig, type PiImConfig, parsePiImConfig } from "./schema.ts";
 
 const CONFIG_FILE_MODE = 0o600;
 const BACKUP_MODE = 0o600;

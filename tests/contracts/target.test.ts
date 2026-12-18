@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deliveryTargetKey, parseDeliveryTarget } from "../../src/core/contracts/target.js";
-import { target } from "../fixtures.js";
+import { deliveryTargetKey, parseDeliveryTarget } from "../../src/core/contracts/target.ts";
+import { target } from "../fixtures.ts";
 
 describe("DeliveryTarget", () => {
   it("接受完整的投递目标", () => {

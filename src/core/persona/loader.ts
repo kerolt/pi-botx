@@ -7,8 +7,8 @@ import {
   type PersonaPreset,
   parsePersonaFrontmatter,
   parsePersonaPreset,
-} from "../domain/persona.js";
-import { PersonaError } from "./errors.js";
+} from "../domain/persona.ts";
+import { PersonaError } from "./errors.ts";
 
 const PERSONA_EXTENSION = ".md";
 

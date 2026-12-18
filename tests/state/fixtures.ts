@@ -2,7 +2,7 @@ import type {
   EnqueueTurnInput,
   InboundEventRecord,
   SessionBindingInput,
-} from "../../src/core/state/types.js";
+} from "../../src/core/state/types.ts";
 
 export const targetKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_test\u0001omt_test";
 

@@ -1,9 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StateStore } from "../../src/core/state/store.js";
-import type { TurnFinalState } from "../../src/core/state/types.js";
-import { inboundEvent, targetKey, turnInput } from "./fixtures.js";
-import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.js";
+import { StateStore } from "../../src/core/state/store.ts";
+import type { TurnFinalState } from "../../src/core/state/types.ts";
+import { inboundEvent, targetKey, turnInput } from "./fixtures.ts";
+import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.ts";
 
 let temp: TempDatabase;
 let store: StateStore;

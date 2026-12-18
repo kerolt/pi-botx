@@ -6,16 +6,16 @@ import {
   type InteractionResponse,
   parseInteractionAnswer,
   parseInteractionRequest,
-} from "../contracts/interaction.js";
-import type { InboundMessage } from "../contracts/message.js";
-import { deliveryTargetKey } from "../contracts/target.js";
-import type { Bot } from "../domain/bot.js";
-import type { InteractionSettledReason } from "../runtime/events.js";
-import type { SessionHandle } from "../runtime/session-handle.js";
-import type { StateStore } from "../state/store.js";
-import type { InteractionRecord } from "../state/types.js";
-import { GatewayError } from "./errors.js";
-import type { GatewayEvent } from "./events.js";
+} from "../contracts/interaction.ts";
+import type { InboundMessage } from "../contracts/message.ts";
+import { deliveryTargetKey } from "../contracts/target.ts";
+import type { Bot } from "../domain/bot.ts";
+import type { InteractionSettledReason } from "../runtime/events.ts";
+import type { SessionHandle } from "../runtime/session-handle.ts";
+import type { StateStore } from "../state/store.ts";
+import type { InteractionRecord } from "../state/types.ts";
+import { GatewayError } from "./errors.ts";
+import type { GatewayEvent } from "./events.ts";
 
 /** 解析回答失败时的提示，不消费请求。 */
 export interface InteractionAnswerResult {

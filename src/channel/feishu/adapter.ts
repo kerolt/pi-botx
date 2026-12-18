@@ -31,9 +31,9 @@ import type {
   MediaSource,
   OutboundMessage,
   StreamDeliveryOptions,
-} from "../../core/contracts/index.js";
-import { ContractError } from "../../core/contracts/validation.js";
-import type { Bot } from "../../core/domain/bot.js";
+} from "../../core/contracts/index.ts";
+import { ContractError } from "../../core/contracts/validation.ts";
+import type { Bot } from "../../core/domain/bot.ts";
 import {
   buildContentCard,
   buildInteractionCard,
@@ -42,10 +42,10 @@ import {
   cardCallbackResponse,
   cardInputOf,
   parseCardActionValue,
-} from "./card.js";
-import { FeishuTransportError } from "./errors.js";
-import { reconcileSlashPanel } from "./slash-panel.js";
-import { createRealFeishuTransport, type FeishuTransport } from "./transport.js";
+} from "./card.ts";
+import { FeishuTransportError } from "./errors.ts";
+import { reconcileSlashPanel } from "./slash-panel.ts";
+import { createRealFeishuTransport, type FeishuTransport } from "./transport.ts";
 
 const CHANNEL_ID = "feishu";
 const FALLBACK_TENANT = "feishu";

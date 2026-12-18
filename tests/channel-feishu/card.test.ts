@@ -3,22 +3,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type CardActionEvent, normalizeCardAction } from "@larksuiteoapi/node-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { convertCardAction, FeishuChannelAdapter } from "../../src/channel/feishu/adapter.js";
+import { convertCardAction, FeishuChannelAdapter } from "../../src/channel/feishu/adapter.ts";
 import {
   buildContentCard,
   buildInteractionCard,
   buildInteractionResultCard,
   cardCallbackResponse,
   type InteractionCard,
-} from "../../src/channel/feishu/card.js";
+} from "../../src/channel/feishu/card.ts";
 import type {
   CardBlock,
   InteractionRequest,
   OutboundBlock,
-} from "../../src/core/contracts/index.js";
-import { interactionDeliveryOf } from "../../src/core/delivery/interaction.js";
-import type { Bot } from "../../src/core/domain/bot.js";
-import { botFor } from "../gateway/harness.js";
+} from "../../src/core/contracts/index.ts";
+import { interactionDeliveryOf } from "../../src/core/delivery/interaction.ts";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import { botFor } from "../gateway/harness.ts";
 
 const request: InteractionRequest = {
   kind: "interaction",

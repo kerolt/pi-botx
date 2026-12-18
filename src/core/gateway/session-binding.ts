@@ -1,4 +1,4 @@
-import type { SessionBinding } from "../state/types.js";
+import type { SessionBinding } from "../state/types.ts";
 
 /** 绑定已有 Pi 会话文件的请求。 */
 export interface BindSessionInput {

@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import { access, open, stat } from "node:fs/promises";
-import { ControlError } from "../control/errors.js";
+import { ControlError } from "../control/errors.ts";
 
 /** 读取会话文件首个记录的字节上限，足够判断文件类型。 */
 const HEADER_BYTES = 8192;

@@ -1,4 +1,4 @@
-import { StateError } from "./errors.js";
+import { StateError } from "./errors.ts";
 
 /** Turn 的生命周期状态。`unknown` 表示执行结果无法确认，禁止自动重发。 */
 export const TURN_STATES = [

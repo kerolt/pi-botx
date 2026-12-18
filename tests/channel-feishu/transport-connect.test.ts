@@ -1,6 +1,6 @@
 import type { LarkChannel } from "@larksuiteoapi/node-sdk";
 import { describe, expect, it } from "vitest";
-import { wrapLarkChannel } from "../../src/channel/feishu/transport.js";
+import { wrapLarkChannel } from "../../src/channel/feishu/transport.ts";
 
 interface CloseCall {
   force?: boolean;

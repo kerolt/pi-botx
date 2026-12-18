@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatContextUsage } from "../../src/core/gateway/context-window.js";
+import { formatContextUsage } from "../../src/core/gateway/context-window.ts";
 
 describe("上下文占用的展示文案", () => {
   it("会话未加载时说明未加载", () => {

@@ -1,31 +1,31 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ChannelManager } from "../core/channel/manager.js";
-import { loadCredentials } from "../core/config/credentials.js";
-import { type PiImPaths, resolvePiImPaths } from "../core/config/paths.js";
-import { loadPiImConfigMigrating } from "../core/config/store.js";
-import { COMMAND_SPECS } from "../core/contracts/commands.js";
-import type { ChannelAdapterFactory, ChannelCredentials } from "../core/contracts/index.js";
+import { ChannelManager } from "../core/channel/manager.ts";
+import { loadCredentials } from "../core/config/credentials.ts";
+import { type PiImPaths, resolvePiImPaths } from "../core/config/paths.ts";
+import { loadPiImConfigMigrating } from "../core/config/store.ts";
+import { COMMAND_SPECS } from "../core/contracts/commands.ts";
+import type { ChannelAdapterFactory, ChannelCredentials } from "../core/contracts/index.ts";
 import {
   acquireRunLock,
   ControlServer,
   controlSocketPath,
   type RunLock,
-} from "../core/control/index.js";
-import { ControlService } from "../core/control/service.js";
-import type { ReloadedBot, ReloadResult } from "../core/control/types.js";
-import { DeliveryService } from "../core/delivery/service.js";
-import type { Bot } from "../core/domain/bot.js";
-import { Gateway } from "../core/gateway/gateway.js";
-import { ConnectionWatchdog } from "../core/network/index.js";
-import { loadPersonas } from "../core/persona/loader.js";
+} from "../core/control/index.ts";
+import { ControlService } from "../core/control/service.ts";
+import type { ReloadedBot, ReloadResult } from "../core/control/types.ts";
+import { DeliveryService } from "../core/delivery/service.ts";
+import type { Bot } from "../core/domain/bot.ts";
+import { Gateway } from "../core/gateway/gateway.ts";
+import { ConnectionWatchdog } from "../core/network/index.ts";
+import { loadPersonas } from "../core/persona/loader.ts";
 import {
   extensionSelectionSummary,
   extensionSelectionWarnings,
-} from "../core/runtime/extension-selection.js";
-import { PiRuntime } from "../core/runtime/runtime.js";
-import { StateStore } from "../core/state/store.js";
+} from "../core/runtime/extension-selection.ts";
+import { PiRuntime } from "../core/runtime/runtime.ts";
+import { StateStore } from "../core/state/store.ts";
 
 export type ChannelRegistryFactory = (
   paths: PiImPaths,

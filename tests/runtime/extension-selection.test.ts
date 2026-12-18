@@ -6,17 +6,17 @@ import {
   extensionSelectionWarnings,
   patternKey,
   selectExtensions,
-} from "../../src/core/runtime/extension-selection.js";
-import { PiRuntime } from "../../src/core/runtime/runtime.js";
-import type { SessionHandle } from "../../src/core/runtime/session-handle.js";
-import { botFor, persona, targetKey } from "./fixtures.js";
+} from "../../src/core/runtime/extension-selection.ts";
+import { PiRuntime } from "../../src/core/runtime/runtime.ts";
+import type { SessionHandle } from "../../src/core/runtime/session-handle.ts";
+import { botFor, persona, targetKey } from "./fixtures.ts";
 import {
   createRuntimeEnv,
   type RuntimeTestEnv,
   removeRuntimeEnv,
   writeExtension,
   writeSkill,
-} from "./helpers.js";
+} from "./helpers.ts";
 
 const catalog: ExtensionCatalog = {
   agentDir: "/agent",

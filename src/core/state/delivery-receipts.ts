@@ -1,9 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import type { Row } from "./rows.js";
-import { readOptionalString, readString } from "./rows.js";
-import { nowIso } from "./time.js";
-import type { DeliveryReceiptInput, DeliveryReceiptRecord, DeliveryStatus } from "./types.js";
+import { StateError } from "./errors.ts";
+import type { Row } from "./rows.ts";
+import { readOptionalString, readString } from "./rows.ts";
+import { nowIso } from "./time.ts";
+import type { DeliveryReceiptInput, DeliveryReceiptRecord, DeliveryStatus } from "./types.ts";
 
 const COLUMNS =
   "id, turn_id, target_key, bot_id, channel, status, platform_message_id, error, created_at";

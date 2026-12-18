@@ -1,16 +1,16 @@
-import { ChannelError, type ChannelErrorKind } from "../channel/errors.js";
-import type { ChannelManager, ChannelRuntimeStatus } from "../channel/manager.js";
-import type { ResolvedCredentials } from "../config/credentials.js";
-import type { PiImConfig } from "../config/schema.js";
-import type { ChannelProbeResult } from "../contracts/channel.js";
-import { assertOutboundSupported } from "../contracts/channel.js";
-import type { DeliveryReceipt } from "../contracts/delivery.js";
-import type { Bot } from "../domain/bot.js";
-import type { PersonaPreset } from "../domain/persona.js";
-import type { Gateway } from "../gateway/gateway.js";
-import type { SessionBindingSummary } from "../gateway/session-binding.js";
-import { JobError } from "../jobs/schedule.js";
-import type { StateStore } from "../state/store.js";
+import { ChannelError, type ChannelErrorKind } from "../channel/errors.ts";
+import type { ChannelManager, ChannelRuntimeStatus } from "../channel/manager.ts";
+import type { ResolvedCredentials } from "../config/credentials.ts";
+import type { PiImConfig } from "../config/schema.ts";
+import type { ChannelProbeResult } from "../contracts/channel.ts";
+import { assertOutboundSupported } from "../contracts/channel.ts";
+import type { DeliveryReceipt } from "../contracts/delivery.ts";
+import type { Bot } from "../domain/bot.ts";
+import type { PersonaPreset } from "../domain/persona.ts";
+import type { Gateway } from "../gateway/gateway.ts";
+import type { SessionBindingSummary } from "../gateway/session-binding.ts";
+import { JobError } from "../jobs/schedule.ts";
+import type { StateStore } from "../state/store.ts";
 import {
   type JobCounts,
   type ScheduledJob,
@@ -18,17 +18,17 @@ import {
   TURN_STATES,
   type TurnResolutionAction,
   type TurnState,
-} from "../state/types.js";
-import { ControlError } from "./errors.js";
-import { type CreateJobBody, parseModel, toJobPatch, type UpdateJobBody } from "./jobs.js";
+} from "../state/types.ts";
+import { ControlError } from "./errors.ts";
+import { type CreateJobBody, parseModel, toJobPatch, type UpdateJobBody } from "./jobs.ts";
 import {
   assertAttachmentsReadable,
   buildSendMessage,
   type SendBody,
   type SendResponse,
-} from "./send.js";
-import type { BindSessionBody, UnbindSessionBody } from "./sessions.js";
-import { resolveDeliveryTarget } from "./target.js";
+} from "./send.ts";
+import type { BindSessionBody, UnbindSessionBody } from "./sessions.ts";
+import { resolveDeliveryTarget } from "./target.ts";
 import type {
   BotDetail,
   BotSummary,
@@ -39,7 +39,7 @@ import type {
   SessionSummary,
   StatusResponse,
   UnknownTurnSummary,
-} from "./types.js";
+} from "./types.ts";
 
 export interface ControlServiceOptions {
   config: PiImConfig;

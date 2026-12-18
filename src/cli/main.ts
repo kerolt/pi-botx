@@ -1,9 +1,9 @@
 import { Command, CommanderError } from "commander";
-import { type PiImPaths, resolvePiImPaths } from "../core/config/paths.js";
-import { controlSocketPath } from "../core/control/paths.js";
-import type { SystemdCommandOptions } from "./commands/service.js";
-import { type CliIo, systemIo } from "./io.js";
-import { readManifest } from "./manifest.js";
+import { type PiImPaths, resolvePiImPaths } from "../core/config/paths.ts";
+import { controlSocketPath } from "../core/control/paths.ts";
+import type { SystemdCommandOptions } from "./commands/service.ts";
+import { type CliIo, systemIo } from "./io.ts";
+import { readManifest } from "./manifest.ts";
 
 /** 命令版本取自包自身 package.json，与发布版本只有一处来源。 */
 export const CLI_VERSION = readManifest().version;
@@ -73,7 +73,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .option("--agent-dir <dir>", "覆盖 PI_CODING_AGENT_DIR")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { runCommand } = await import("./commands/run.js");
+      const { runCommand } = await import("./commands/run.ts");
       const resolvedAgentDir = agentDir(program, options.agentDir);
       const resolvedDataDir = dataDir(program, options.dataDir);
 
@@ -90,7 +90,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看网关状态")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { statusCommand } = await import("./commands/status.js");
+      const { statusCommand } = await import("./commands/status.ts");
 
       await statusCommand({
         socketPath: currentSocketPath(program, options),
@@ -104,7 +104,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("检查配置、凭据、数据库与运行时")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { doctorCommand } = await import("./doctor.js");
+      const { doctorCommand } = await import("./doctor.ts");
 
       const code = await doctorCommand({
         paths: selectedPaths(program, options),
@@ -120,7 +120,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("启动已安装的 systemd 用户服务")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { startCommand } = await import("./commands/service.js");
+      const { startCommand } = await import("./commands/service.ts");
 
       await startCommand(systemdOptions(program, options, io));
     });
@@ -130,7 +130,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("停止 systemd 用户服务")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { stopCommand } = await import("./commands/service.js");
+      const { stopCommand } = await import("./commands/service.ts");
 
       await stopCommand(systemdOptions(program, options, io));
     });
@@ -140,7 +140,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("重启 systemd 用户服务")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { restartCommand } = await import("./commands/service.js");
+      const { restartCommand } = await import("./commands/service.ts");
 
       await restartCommand(systemdOptions(program, options, io));
     });
@@ -151,7 +151,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .option("--lines <n>", "日志条数", "50")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions & { lines?: string }) => {
-      const { logsCommand } = await import("./commands/service.js");
+      const { logsCommand } = await import("./commands/service.ts");
       const lines = parseLines(options.lines);
 
       await logsCommand({
@@ -166,7 +166,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .option("--dry-run", "只输出将要执行的命令与重启计划")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions & { dryRun?: boolean }) => {
-      const { upgradeCommand } = await import("./commands/upgrade.js");
+      const { upgradeCommand } = await import("./commands/upgrade.ts");
 
       await upgradeCommand({
         paths: selectedPaths(program, options),
@@ -183,7 +183,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("生成、启用并启动用户服务")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { serviceInstallCommand } = await import("./commands/service.js");
+      const { serviceInstallCommand } = await import("./commands/service.ts");
 
       await serviceInstallCommand(systemdOptions(program, options, io));
     });
@@ -193,7 +193,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看 systemd 服务状态")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { serviceStatusCommand } = await import("./commands/service.js");
+      const { serviceStatusCommand } = await import("./commands/service.ts");
 
       await serviceStatusCommand(systemdOptions(program, options, io));
     });
@@ -203,7 +203,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("交互确认后停止并移除服务")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { serviceUninstallCommand } = await import("./commands/service.js");
+      const { serviceUninstallCommand } = await import("./commands/service.ts");
 
       await serviceUninstallCommand(systemdOptions(program, options, io));
     });
@@ -233,7 +233,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
           file: string[];
         },
       ) => {
-        const { sendCommand } = await import("./commands/send.js");
+        const { sendCommand } = await import("./commands/send.ts");
 
         await sendCommand({
           socketPath: currentSocketPath(program, options),
@@ -258,7 +258,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("列出机器人")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { botListCommand } = await import("./commands/bot.js");
+      const { botListCommand } = await import("./commands/bot.ts");
 
       await botListCommand({
         paths: selectedPaths(program, options),
@@ -274,7 +274,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看机器人配置")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { botShowCommand } = await import("./commands/bot.js");
+      const { botShowCommand } = await import("./commands/bot.ts");
 
       await botShowCommand({
         id,
@@ -292,7 +292,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("切换流式回复，立即生效")
     .option("--json", "JSON 输出")
     .action(async (id: string, state: string, options: CommonOptions) => {
-      const { botStreamingCommand } = await import("./commands/bot.js");
+      const { botStreamingCommand } = await import("./commands/bot.ts");
 
       if (state !== "on" && state !== "off") {
         throw new Error("state 只接受 on 或 off");
@@ -326,7 +326,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
           workspace?: string;
         },
       ) => {
-        const { botAddCommand } = await import("./commands/manage.js");
+        const { botAddCommand } = await import("./commands/manage.ts");
 
         await botAddCommand({
           paths: selectedPaths(program, options),
@@ -347,7 +347,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("移除机器人配置")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { botRemoveCommand } = await import("./commands/manage.js");
+      const { botRemoveCommand } = await import("./commands/manage.ts");
 
       await botRemoveCommand({
         id,
@@ -363,7 +363,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("运行期连接 Bot 渠道")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { botConnectCommand } = await import("./commands/bot.js");
+      const { botConnectCommand } = await import("./commands/bot.ts");
 
       await botConnectCommand({
         id,
@@ -379,7 +379,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("运行期断开 Bot 渠道")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { botDisconnectCommand } = await import("./commands/bot.js");
+      const { botDisconnectCommand } = await import("./commands/bot.ts");
 
       await botDisconnectCommand({
         id,
@@ -395,7 +395,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("用真实凭据与网络检查 Bot 连接")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { botTestCommand } = await import("./commands/bot.js");
+      const { botTestCommand } = await import("./commands/bot.ts");
 
       await botTestCommand({
         id,
@@ -412,7 +412,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("列出 PersonaPreset")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { personaListCommand } = await import("./commands/persona.js");
+      const { personaListCommand } = await import("./commands/persona.ts");
 
       await personaListCommand({
         paths: selectedPaths(program, options),
@@ -428,7 +428,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看 PersonaPreset")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { personaShowCommand } = await import("./commands/persona.js");
+      const { personaShowCommand } = await import("./commands/persona.ts");
 
       await personaShowCommand({
         id,
@@ -445,7 +445,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .requiredOption("--file <path>", "人格 Markdown 文件")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { personaCreateCommand } = await import("./commands/manage.js");
+      const { personaCreateCommand } = await import("./commands/manage.ts");
 
       await personaCreateCommand({
         paths: selectedPaths(program, options),
@@ -462,7 +462,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .requiredOption("--file <path>", "人格 Markdown 文件")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { personaUpdateCommand } = await import("./commands/manage.js");
+      const { personaUpdateCommand } = await import("./commands/manage.ts");
 
       await personaUpdateCommand({
         id,
@@ -479,7 +479,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("删除 PersonaPreset")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { personaRemoveCommand } = await import("./commands/manage.js");
+      const { personaRemoveCommand } = await import("./commands/manage.ts");
 
       await personaRemoveCommand({
         id,
@@ -496,7 +496,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("列出会话绑定")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions) => {
-      const { sessionListCommand } = await import("./commands/session.js");
+      const { sessionListCommand } = await import("./commands/session.ts");
 
       await sessionListCommand({
         socketPath: currentSocketPath(program, options),
@@ -511,7 +511,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看会话绑定")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { sessionShowCommand } = await import("./commands/session.js");
+      const { sessionShowCommand } = await import("./commands/session.ts");
 
       await sessionShowCommand({
         id,
@@ -540,7 +540,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
           tenant?: string;
         },
       ) => {
-        const { sessionBindCommand } = await import("./commands/session.js");
+        const { sessionBindCommand } = await import("./commands/session.ts");
 
         await sessionBindCommand({
           socketPath: currentSocketPath(program, options),
@@ -572,7 +572,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
           tenant?: string;
         },
       ) => {
-        const { sessionUnbindCommand } = await import("./commands/session.js");
+        const { sessionUnbindCommand } = await import("./commands/session.ts");
 
         await sessionUnbindCommand({
           socketPath: currentSocketPath(program, options),
@@ -594,7 +594,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .option("--bot <id>", "只看某个 Bot")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions & { bot?: string }) => {
-      const { jobListCommand } = await import("./commands/job.js");
+      const { jobListCommand } = await import("./commands/job.ts");
 
       await jobListCommand({
         socketPath: currentSocketPath(program, options),
@@ -610,7 +610,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看定时任务")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { jobShowCommand } = await import("./commands/job.js");
+      const { jobShowCommand } = await import("./commands/job.ts");
 
       await jobShowCommand({
         id,
@@ -657,7 +657,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
           delivery?: string;
         },
       ) => {
-        const { jobAddCommand } = await import("./commands/job.js");
+        const { jobAddCommand } = await import("./commands/job.ts");
         const kind = parseKind(options.kind);
         const delivery = parseDelivery(options.delivery);
         const catchUp = parseNumber(options.catchUp, "--catch-up");
@@ -713,7 +713,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
           delivery?: string;
         },
       ) => {
-        const { jobUpdateCommand } = await import("./commands/job.js");
+        const { jobUpdateCommand } = await import("./commands/job.ts");
         const catchUp = parseNumber(options.catchUp, "--catch-up");
         const delivery = parseDelivery(options.delivery);
 
@@ -747,7 +747,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
       .description(spec.description)
       .option("--json", "JSON 输出")
       .action(async (id: string, options: CommonOptions) => {
-        const commands = await import("./commands/job.js");
+        const commands = await import("./commands/job.ts");
         const action = jobActionOf(spec.name);
 
         await action(commands, {
@@ -765,7 +765,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     .description("查看运行记录")
     .option("--json", "JSON 输出")
     .action(async (id: string, options: CommonOptions) => {
-      const { jobHistoryCommand } = await import("./commands/job.js");
+      const { jobHistoryCommand } = await import("./commands/job.ts");
 
       await jobHistoryCommand({
         id,
@@ -782,7 +782,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
 function jobActionOf(
   name: "remove" | "pause" | "resume" | "run",
 ): (
-  commands: typeof import("./commands/job.js"),
+  commands: typeof import("./commands/job.ts"),
   options: { id: string; socketPath: string; json: boolean; io: CliIo },
 ) => Promise<void> {
   switch (name) {

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import { nowIso } from "./time.js";
+import { StateError } from "./errors.ts";
+import { nowIso } from "./time.ts";
 
 export interface Migration {
   version: number;

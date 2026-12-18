@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PiImConfig } from "../../src/core/config/schema.js";
-import { parsePiImConfig } from "../../src/core/config/schema.js";
-import type { GatewayEvent } from "../../src/core/gateway/events.js";
-import type { Gateway } from "../../src/core/gateway/gateway.js";
-import { inbound } from "./fixtures.js";
+import type { PiImConfig } from "../../src/core/config/schema.ts";
+import { parsePiImConfig } from "../../src/core/config/schema.ts";
+import type { GatewayEvent } from "../../src/core/gateway/events.ts";
+import type { Gateway } from "../../src/core/gateway/gateway.ts";
+import { inbound } from "./fixtures.ts";
 import {
   ADMIN_ID,
   createGateway,
@@ -12,7 +12,7 @@ import {
   disposeGatewayTestEnv,
   type GatewayTestEnv,
   replyTextOf,
-} from "./harness.js";
+} from "./harness.ts";
 
 let env: GatewayTestEnv | undefined;
 let gateway: Gateway | undefined;

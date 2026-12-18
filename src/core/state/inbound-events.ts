@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { InboundEventRecord } from "./types.js";
+import type { InboundEventRecord } from "./types.ts";
 
 const INSERT_SQL = `
   INSERT INTO inbound_events (bot_id, event_id, target_key, received_at)

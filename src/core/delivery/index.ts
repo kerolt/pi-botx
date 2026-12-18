@@ -1,3 +1,3 @@
-export * from "./errors.js";
-export * from "./service.js";
-export * from "./stream-queue.js";
+export * from "./errors.ts";
+export * from "./service.ts";
+export * from "./stream-queue.ts";

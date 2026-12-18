@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { FeishuTransportError } from "../../src/channel/feishu/errors.js";
+import { FeishuTransportError } from "../../src/channel/feishu/errors.ts";
 import {
   reconcileSlashPanel,
   type SlashPanelEntry,
   type SlashPanelPort,
-} from "../../src/channel/feishu/slash-panel.js";
-import type { ChannelCommandSpec } from "../../src/core/contracts/index.js";
+} from "../../src/channel/feishu/slash-panel.ts";
+import type { ChannelCommandSpec } from "../../src/core/contracts/index.ts";
 
 const HELP: ChannelCommandSpec = { name: "help", description: "查看命令列表" };
 const STATUS: ChannelCommandSpec = { name: "status", description: "查看当前会话与队列状态" };

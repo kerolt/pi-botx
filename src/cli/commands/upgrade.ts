@@ -1,10 +1,10 @@
 import { execFile, spawn } from "node:child_process";
-import type { PiImPaths } from "../../core/config/paths.js";
-import type { CliIo } from "../io.js";
-import { printJson } from "../io.js";
-import { readManifest } from "../manifest.js";
-import { serviceControl, serviceStatus } from "../systemd/service.js";
-import { SystemdUnavailableError } from "../systemd/systemctl.js";
+import type { PiImPaths } from "../../core/config/paths.ts";
+import type { CliIo } from "../io.ts";
+import { printJson } from "../io.ts";
+import { readManifest } from "../manifest.ts";
+import { serviceControl, serviceStatus } from "../systemd/service.ts";
+import { SystemdUnavailableError } from "../systemd/systemctl.ts";
 
 export interface UpgradeOptions {
   paths: PiImPaths;

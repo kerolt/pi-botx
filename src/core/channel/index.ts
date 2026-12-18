@@ -1,2 +1,2 @@
-export * from "./errors.js";
-export * from "./manager.js";
+export * from "./errors.ts";
+export * from "./manager.ts";

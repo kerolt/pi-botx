@@ -1,7 +1,7 @@
-import type { StatusResponse } from "../../core/control/types.js";
-import { controlRequest } from "../client.js";
-import { printJson } from "../io.js";
-import { type ControlCommandOptions, commandPanelSummary } from "./common.js";
+import type { StatusResponse } from "../../core/control/types.ts";
+import { controlRequest } from "../client.ts";
+import { printJson } from "../io.ts";
+import { type ControlCommandOptions, commandPanelSummary } from "./common.ts";
 
 export async function statusCommand(options: ControlCommandOptions): Promise<void> {
   const status = await controlRequest<StatusResponse>(options.socketPath, "/v1/status");

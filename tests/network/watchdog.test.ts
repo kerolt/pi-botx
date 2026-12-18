@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChannelManager } from "../../src/core/channel/manager.js";
+import { ChannelManager } from "../../src/core/channel/manager.ts";
 import type {
   ChannelAdapter,
   ChannelAdapterFactory,
   ChannelCapabilities,
   ChannelConnectionState,
-} from "../../src/core/contracts/channel.js";
-import { ConnectionWatchdog, type WatchdogChannel } from "../../src/core/network/watchdog.js";
-import { botFor } from "../gateway/harness.js";
+} from "../../src/core/contracts/channel.ts";
+import { ConnectionWatchdog, type WatchdogChannel } from "../../src/core/network/watchdog.ts";
+import { botFor } from "../gateway/harness.ts";
 
 interface FakeTarget {
   channels: WatchdogChannel[];

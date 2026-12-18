@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
-import type { ResolvedJobsConfig } from "../config/schema.js";
-import { parseInboundMessage } from "../contracts/message.js";
-import type { MessageActor } from "../contracts/primitives.js";
-import { type DeliveryTarget, deliveryTargetKey } from "../contracts/target.js";
-import type { Bot, ModelRef } from "../domain/bot.js";
-import type { StateStore } from "../state/store.js";
+import type { ResolvedJobsConfig } from "../config/schema.ts";
+import { parseInboundMessage } from "../contracts/message.ts";
+import type { MessageActor } from "../contracts/primitives.ts";
+import { type DeliveryTarget, deliveryTargetKey } from "../contracts/target.ts";
+import type { Bot, ModelRef } from "../domain/bot.ts";
+import type { StateStore } from "../state/store.ts";
 import type {
   JobDelivery,
   JobKind,
   ScheduledJob,
   ScheduledJobPatch,
   ScheduledJobRun,
-} from "../state/types.js";
-import { JobError, nextOccurrence, parseJobSchedule } from "./schedule.js";
+} from "../state/types.ts";
+import { JobError, nextOccurrence, parseJobSchedule } from "./schedule.ts";
 
 /** 任务创建与修改的输入。投递目标与创建者由服务端补齐。 */
 export interface CreateJobInput {

@@ -1,5 +1,5 @@
-import type { InboundMessage, InboundTrigger } from "../../src/core/contracts/message.js";
-import { GROUP_ID, SUPPORT_BOT_ID, USER_ID } from "./harness.js";
+import type { InboundMessage, InboundTrigger } from "../../src/core/contracts/message.ts";
+import { GROUP_ID, SUPPORT_BOT_ID, USER_ID } from "./harness.ts";
 
 export interface InboundOptions {
   eventId?: string;

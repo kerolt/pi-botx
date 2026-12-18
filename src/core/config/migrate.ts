@@ -1,5 +1,5 @@
-import { ConfigError } from "./errors.js";
-import { CONFIG_SCHEMA_VERSION, defaultPiImConfig } from "./schema.js";
+import { ConfigError } from "./errors.ts";
+import { CONFIG_SCHEMA_VERSION, defaultPiImConfig } from "./schema.ts";
 
 /** 程序支持的配置版本。 */
 export const CURRENT_CONFIG_VERSION = CONFIG_SCHEMA_VERSION;

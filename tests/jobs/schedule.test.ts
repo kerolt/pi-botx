@@ -4,7 +4,7 @@ import {
   JobError,
   nextOccurrence,
   parseJobSchedule,
-} from "../../src/core/jobs/schedule.js";
+} from "../../src/core/jobs/schedule.ts";
 
 const now = new Date("2026-12-10T00:00:00.000Z");
 

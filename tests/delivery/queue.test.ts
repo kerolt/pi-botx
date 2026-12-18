@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StreamCommandQueue } from "../../src/core/delivery/stream-queue.js";
+import { StreamCommandQueue } from "../../src/core/delivery/stream-queue.ts";
 
 describe("StreamCommandQueue", () => {
   it("按顺序交付命令并在关闭后结束", async () => {

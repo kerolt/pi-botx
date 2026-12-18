@@ -1,19 +1,19 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ResolvedJobsConfig } from "../../src/core/config/schema.js";
+import type { ResolvedJobsConfig } from "../../src/core/config/schema.ts";
 import type {
   ChannelAdapter,
   ChannelCapabilities,
   DeliveryReceipt,
   OutboundMessage,
-} from "../../src/core/contracts/index.js";
-import type { Bot } from "../../src/core/domain/bot.js";
-import type { PersonaPreset } from "../../src/core/domain/persona.js";
-import { JobRunner } from "../../src/core/jobs/runner.js";
-import { ScheduleService } from "../../src/core/jobs/service.js";
-import { PiRuntime } from "../../src/core/runtime/runtime.js";
-import { StateStore } from "../../src/core/state/store.js";
+} from "../../src/core/contracts/index.ts";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import type { PersonaPreset } from "../../src/core/domain/persona.ts";
+import { JobRunner } from "../../src/core/jobs/runner.ts";
+import { ScheduleService } from "../../src/core/jobs/service.ts";
+import { PiRuntime } from "../../src/core/runtime/runtime.ts";
+import { StateStore } from "../../src/core/state/store.ts";
 
 export const JOB_BOT_ID = "support-bot";
 export const JOB_ADMIN = "ou_admin";

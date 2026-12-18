@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StateStore } from "../../src/core/state/store.js";
-import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.js";
+import { StateStore } from "../../src/core/state/store.ts";
+import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.ts";
 
 let temp: TempDatabase;
 let store: StateStore;

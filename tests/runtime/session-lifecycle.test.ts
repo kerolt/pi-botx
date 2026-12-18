@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PiRuntime } from "../../src/core/runtime/runtime.js";
-import type { SessionHandle } from "../../src/core/runtime/session-handle.js";
-import { botFor, persona, targetKey } from "./fixtures.js";
-import { createRuntimeEnv, type RuntimeTestEnv, removeRuntimeEnv } from "./helpers.js";
+import { PiRuntime } from "../../src/core/runtime/runtime.ts";
+import type { SessionHandle } from "../../src/core/runtime/session-handle.ts";
+import { botFor, persona, targetKey } from "./fixtures.ts";
+import { createRuntimeEnv, type RuntimeTestEnv, removeRuntimeEnv } from "./helpers.ts";
 
 let env: RuntimeTestEnv;
 let runtime: PiRuntime;

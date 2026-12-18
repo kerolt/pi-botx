@@ -1,5 +1,5 @@
-import type { PiImPaths } from "../../core/config/paths.js";
-import { type CliIo, printJson } from "../io.js";
+import type { PiImPaths } from "../../core/config/paths.ts";
+import { type CliIo, printJson } from "../io.ts";
 import {
   type LogsReport,
   type ServiceCommandOptions,
@@ -9,8 +9,8 @@ import {
   serviceLogs,
   serviceStatus,
   serviceUninstall,
-} from "../systemd/service.js";
-import { printFields } from "./common.js";
+} from "../systemd/service.ts";
+import { printFields } from "./common.ts";
 
 export interface SystemdCommandOptions {
   paths: PiImPaths;

@@ -1,6 +1,6 @@
 import { type Static, Type } from "typebox";
-import { createParser } from "../contracts/validation.js";
-import { BotSchema, ExtensionPatternSchema } from "../domain/bot.js";
+import { createParser } from "../contracts/validation.ts";
+import { BotSchema, ExtensionPatternSchema } from "../domain/bot.ts";
 
 /** 配置文件格式版本。字段含义变化时递增。 */
 export const CONFIG_SCHEMA_VERSION = 1;

@@ -4,9 +4,9 @@ import {
   IdentifierSchema,
   IsoTimestampSchema,
   MessageActorSchema,
-} from "./primitives.js";
-import { DeliveryTargetSchema } from "./target.js";
-import { createParser } from "./validation.js";
+} from "./primitives.ts";
+import { DeliveryTargetSchema } from "./target.ts";
+import { createParser } from "./validation.ts";
 
 /** 用户在消息平台侧需要给出的回答类型。 */
 export const InteractionKindSchema = Type.Union([

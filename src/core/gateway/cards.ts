@@ -4,7 +4,7 @@ import type {
   CardField,
   CardSection,
   CardTone,
-} from "../contracts/blocks.js";
+} from "../contracts/blocks.ts";
 
 /** 构造卡片的输入，字段、对齐列表与段落都可省略。 */
 export interface CardInput {

@@ -1,25 +1,25 @@
-import type { ResolvedCredentials } from "../config/credentials.js";
-import type { PiImPaths } from "../config/paths.js";
-import type { PiImConfig } from "../config/schema.js";
-import { type ResolvedJobsConfig, resolveJobsConfig } from "../config/schema.js";
-import type { CardBlock } from "../contracts/blocks.js";
-import type { ChannelAdapter } from "../contracts/channel.js";
-import type { InteractionAnswer, InteractionAnswerOutcome } from "../contracts/interaction.js";
-import { type InboundMessage, parseInboundMessage } from "../contracts/message.js";
-import { deliveryTargetKey } from "../contracts/target.js";
-import { ControlError } from "../control/errors.js";
-import { resolveDeliveryTarget } from "../control/target.js";
-import type { Bot, ModelRef } from "../domain/bot.js";
-import type { PersonaPreset } from "../domain/persona.js";
-import { JobRunner } from "../jobs/runner.js";
-import { ScheduleService } from "../jobs/service.js";
-import type { RuntimeEvent } from "../runtime/events.js";
-import type { PiRuntime } from "../runtime/runtime.js";
-import type { SessionHandle } from "../runtime/session-handle.js";
-import type { StateStore } from "../state/store.js";
-import type { SessionBinding, Turn } from "../state/types.js";
-import { persistBotModel, persistBotPersona, persistBotStreaming } from "./bot-config.js";
-import { cardToText, errorCard } from "./cards.js";
+import type { ResolvedCredentials } from "../config/credentials.ts";
+import type { PiImPaths } from "../config/paths.ts";
+import type { PiImConfig } from "../config/schema.ts";
+import { type ResolvedJobsConfig, resolveJobsConfig } from "../config/schema.ts";
+import type { CardBlock } from "../contracts/blocks.ts";
+import type { ChannelAdapter } from "../contracts/channel.ts";
+import type { InteractionAnswer, InteractionAnswerOutcome } from "../contracts/interaction.ts";
+import { type InboundMessage, parseInboundMessage } from "../contracts/message.ts";
+import { deliveryTargetKey } from "../contracts/target.ts";
+import { ControlError } from "../control/errors.ts";
+import { resolveDeliveryTarget } from "../control/target.ts";
+import type { Bot, ModelRef } from "../domain/bot.ts";
+import type { PersonaPreset } from "../domain/persona.ts";
+import { JobRunner } from "../jobs/runner.ts";
+import { ScheduleService } from "../jobs/service.ts";
+import type { RuntimeEvent } from "../runtime/events.ts";
+import type { PiRuntime } from "../runtime/runtime.ts";
+import type { SessionHandle } from "../runtime/session-handle.ts";
+import type { StateStore } from "../state/store.ts";
+import type { SessionBinding, Turn } from "../state/types.ts";
+import { persistBotModel, persistBotPersona, persistBotStreaming } from "./bot-config.ts";
+import { cardToText, errorCard } from "./cards.ts";
 import {
   type CommandServices,
   commandAllowed,
@@ -27,22 +27,22 @@ import {
   isImmediateCommand,
   isKnownCommand,
   type ModelCatalog,
-} from "./commands.js";
-import { GatewayError } from "./errors.js";
-import type { GatewayEvent, GatewayEventListener, TurnTerminalState } from "./events.js";
-import { type InboundAcceptance, InboundService } from "./inbound.js";
-import { buildPromptInput } from "./input.js";
-import { InteractionCoordinator } from "./interactions.js";
-import { createJobTool } from "./job-tool.js";
-import { SessionRouter } from "./router.js";
-import { TurnScheduler } from "./scheduler.js";
+} from "./commands.ts";
+import { GatewayError } from "./errors.ts";
+import type { GatewayEvent, GatewayEventListener, TurnTerminalState } from "./events.ts";
+import { type InboundAcceptance, InboundService } from "./inbound.ts";
+import { buildPromptInput } from "./input.ts";
+import { InteractionCoordinator } from "./interactions.ts";
+import { createJobTool } from "./job-tool.ts";
+import { SessionRouter } from "./router.ts";
+import { TurnScheduler } from "./scheduler.ts";
 import {
   type BindSessionInput,
   bindingSummary,
   type SessionBindingSummary,
   type UnbindSessionInput,
-} from "./session-binding.js";
-import { assertPiSessionFile } from "./session-file.js";
+} from "./session-binding.ts";
+import { assertPiSessionFile } from "./session-file.ts";
 
 export interface GatewayOptions {
   config: PiImConfig;

@@ -4,8 +4,8 @@ import {
   PiImConfigSchema,
   parsePiImConfig,
   resolveJobsConfig,
-} from "../../src/core/config/schema.js";
-import { botConfig } from "./fixtures.js";
+} from "../../src/core/config/schema.ts";
+import { botConfig } from "./fixtures.ts";
 
 const validConfig = {
   schemaVersion: 1,

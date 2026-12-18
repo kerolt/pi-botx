@@ -1,8 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LATEST_SCHEMA_VERSION } from "../../src/core/state/migrations.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.js";
+import { LATEST_SCHEMA_VERSION } from "../../src/core/state/migrations.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.ts";
 
 const APPLIED_AT = "2026-12-03T08:30:00.000Z";
 

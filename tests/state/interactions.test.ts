@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StateError } from "../../src/core/state/errors.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.js";
+import { StateError } from "../../src/core/state/errors.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.ts";
 
 const REQUEST_ID = "req_01";
 const TARGET_KEY = "support-botfeishutenant-100oc_group";

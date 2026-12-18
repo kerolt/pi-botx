@@ -1,5 +1,5 @@
-import type { ChannelAdapterFactory } from "../../core/contracts/index.js";
-import { type FeishuAdapterOptions, FeishuChannelAdapter } from "./adapter.js";
+import type { ChannelAdapterFactory } from "../../core/contracts/index.ts";
+import { type FeishuAdapterOptions, FeishuChannelAdapter } from "./adapter.ts";
 
 export const FEISHU_CHANNEL_ID = "feishu";
 

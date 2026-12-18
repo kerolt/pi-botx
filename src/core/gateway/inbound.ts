@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { type InboundMessage, parseInboundMessage } from "../contracts/message.js";
-import { deliveryTargetKey } from "../contracts/target.js";
-import type { Bot } from "../domain/bot.js";
-import type { StateStore } from "../state/store.js";
-import { type AccessRejectionReason, evaluateAccess } from "./access.js";
+import { type InboundMessage, parseInboundMessage } from "../contracts/message.ts";
+import { deliveryTargetKey } from "../contracts/target.ts";
+import type { Bot } from "../domain/bot.ts";
+import type { StateStore } from "../state/store.ts";
+import { type AccessRejectionReason, evaluateAccess } from "./access.ts";
 
 export type InboundRejectionReason =
   | "unknown_bot"

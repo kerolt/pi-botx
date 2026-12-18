@@ -1,8 +1,8 @@
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
-import { JobError } from "../jobs/schedule.js";
-import { parseModelRef, type ScheduleService, targetKeyOf } from "../jobs/service.js";
-import type { ScheduledJob } from "../state/types.js";
+import { JobError } from "../jobs/schedule.ts";
+import { parseModelRef, type ScheduleService, targetKeyOf } from "../jobs/service.ts";
+import type { ScheduledJob } from "../state/types.ts";
 
 const JobToolParams = Type.Object(
   {

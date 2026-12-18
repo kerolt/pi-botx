@@ -4,22 +4,22 @@ import {
   type CredentialsFile,
   readCredentialsFile,
   writeCredentialsFile,
-} from "../core/config/credentials.js";
-import { ConfigError } from "../core/config/errors.js";
-import { type PiImPaths, resolveWorkspacePath } from "../core/config/paths.js";
-import { parsePiImConfig } from "../core/config/schema.js";
+} from "../core/config/credentials.ts";
+import { ConfigError } from "../core/config/errors.ts";
+import { type PiImPaths, resolveWorkspacePath } from "../core/config/paths.ts";
+import { parsePiImConfig } from "../core/config/schema.ts";
 import {
   isMissingPath,
   readPiImConfigOrDefault,
   withDataDirLock,
   writePiImConfigAtomic,
-} from "../core/config/store.js";
-import type { ChannelOnboarding, ChannelOnboardingResult } from "../core/contracts/channel.js";
-import { defaultAccessPolicy, parseBot } from "../core/domain/bot.js";
-import type { PersonaPreset } from "../core/domain/persona.js";
-import { PersonaError } from "../core/persona/errors.js";
-import { loadPersonas, readPersonaDefinition } from "../core/persona/loader.js";
-import { deletePersonaFile, personaFilePath, writePersonaFile } from "../core/persona/store.js";
+} from "../core/config/store.ts";
+import type { ChannelOnboarding, ChannelOnboardingResult } from "../core/contracts/channel.ts";
+import { defaultAccessPolicy, parseBot } from "../core/domain/bot.ts";
+import type { PersonaPreset } from "../core/domain/persona.ts";
+import { PersonaError } from "../core/persona/errors.ts";
+import { loadPersonas, readPersonaDefinition } from "../core/persona/loader.ts";
+import { deletePersonaFile, personaFilePath, writePersonaFile } from "../core/persona/store.ts";
 
 export interface MutationResult {
   action: string;

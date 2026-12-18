@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import type { GatewayEvent } from "../../src/core/gateway/events.js";
-import type { Gateway } from "../../src/core/gateway/gateway.js";
-import { createJobTool } from "../../src/core/gateway/job-tool.js";
-import { inbound } from "../gateway/fixtures.js";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import type { GatewayEvent } from "../../src/core/gateway/events.ts";
+import type { Gateway } from "../../src/core/gateway/gateway.ts";
+import { createJobTool } from "../../src/core/gateway/job-tool.ts";
+import { inbound } from "../gateway/fixtures.ts";
 import {
   ADMIN_ID,
   createGateway,
@@ -12,7 +12,7 @@ import {
   type GatewayTestEnv,
   replyTextOf,
   USER_ID,
-} from "../gateway/harness.js";
+} from "../gateway/harness.ts";
 
 let env: GatewayTestEnv;
 let gateway: Gateway;

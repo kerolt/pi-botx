@@ -1,13 +1,13 @@
 import { createInterface } from "node:readline/promises";
 import qrcode from "qrcode-terminal";
-import type { PiImPaths } from "../../core/config/paths.js";
-import { readPiImConfigOrDefault } from "../../core/config/store.js";
-import type { ChannelOnboarding } from "../../core/contracts/channel.js";
-import type { ReloadResult } from "../../core/control/types.js";
-import { loadPersonas } from "../../core/persona/loader.js";
-import { channelOnboardings } from "../channels.js";
-import { controlRequest, isControlUnavailable } from "../client.js";
-import { type CliIo, printJson } from "../io.js";
+import type { PiImPaths } from "../../core/config/paths.ts";
+import { readPiImConfigOrDefault } from "../../core/config/store.ts";
+import type { ChannelOnboarding } from "../../core/contracts/channel.ts";
+import type { ReloadResult } from "../../core/control/types.ts";
+import { loadPersonas } from "../../core/persona/loader.ts";
+import { channelOnboardings } from "../channels.ts";
+import { controlRequest, isControlUnavailable } from "../client.ts";
+import { type CliIo, printJson } from "../io.ts";
 import {
   addRegisteredBot,
   createPersona,
@@ -17,8 +17,8 @@ import {
   removeBot,
   removePersona,
   updatePersona,
-} from "../management.js";
-import { printFields } from "./common.js";
+} from "../management.ts";
+import { printFields } from "./common.ts";
 
 export interface MutationCommandOptions {
   paths: PiImPaths;

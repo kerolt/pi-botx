@@ -1,11 +1,11 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { COMMAND_SPECS } from "../../src/core/contracts/commands.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import type { GatewayEvent } from "../../src/core/gateway/events.js";
-import type { Gateway } from "../../src/core/gateway/gateway.js";
-import { inbound } from "./fixtures.js";
+import { COMMAND_SPECS } from "../../src/core/contracts/commands.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import type { GatewayEvent } from "../../src/core/gateway/events.ts";
+import type { Gateway } from "../../src/core/gateway/gateway.ts";
+import { inbound } from "./fixtures.ts";
 import {
   ADMIN_ID,
   createGateway,
@@ -14,7 +14,7 @@ import {
   type GatewayTestEnv,
   readEvidence,
   replyTextOf,
-} from "./harness.js";
+} from "./harness.ts";
 
 let env: GatewayTestEnv | undefined;
 let gateway: Gateway | undefined;

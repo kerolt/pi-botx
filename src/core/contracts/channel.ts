@@ -1,15 +1,15 @@
 import { type Static, Type } from "typebox";
-import type { Bot } from "../domain/bot.js";
-import type { DeliveryReceipt } from "./delivery.js";
+import type { Bot } from "../domain/bot.ts";
+import type { DeliveryReceipt } from "./delivery.ts";
 import type {
   InteractionAnswer,
   InteractionAnswerOutcome,
   InteractionKind,
-} from "./interaction.js";
-import type { InboundMessage, OutboundMessage } from "./message.js";
-import { ChannelIdSchema, IsoTimestampSchema } from "./primitives.js";
-import type { DeliveryTarget } from "./target.js";
-import { ContractError, createParser } from "./validation.js";
+} from "./interaction.ts";
+import type { InboundMessage, OutboundMessage } from "./message.ts";
+import { ChannelIdSchema, IsoTimestampSchema } from "./primitives.ts";
+import type { DeliveryTarget } from "./target.ts";
+import { ContractError, createParser } from "./validation.ts";
 
 /**
  * 渠道能力声明。网关在投递前据此拦截不支持的内容，

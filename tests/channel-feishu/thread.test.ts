@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildOutboundSendSteps } from "../../src/channel/feishu/adapter.js";
-import type { DeliveryTarget, OutboundMessage } from "../../src/core/contracts/index.js";
-import { outboundAnchorOf } from "../../src/core/delivery/service.js";
-import { inbound } from "../gateway/fixtures.js";
+import { buildOutboundSendSteps } from "../../src/channel/feishu/adapter.ts";
+import type { DeliveryTarget, OutboundMessage } from "../../src/core/contracts/index.ts";
+import { outboundAnchorOf } from "../../src/core/delivery/service.ts";
+import { inbound } from "../gateway/fixtures.ts";
 
 const target: DeliveryTarget = {
   botId: "support-bot",

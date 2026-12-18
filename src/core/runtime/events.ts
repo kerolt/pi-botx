@@ -1,5 +1,5 @@
 import type { AgentSessionEvent } from "@earendil-works/pi-coding-agent";
-import type { InteractionInput, InteractionResponse } from "../contracts/interaction.js";
+import type { InteractionInput, InteractionResponse } from "../contracts/interaction.ts";
 
 /** 交互请求被结算的原因。 */
 export type InteractionSettledReason = "answered" | "cancelled" | "expired";

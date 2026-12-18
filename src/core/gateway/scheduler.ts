@@ -1,6 +1,6 @@
-import type { StateStore } from "../state/store.js";
-import type { Turn } from "../state/types.js";
-import { GatewayError } from "./errors.js";
+import type { StateStore } from "../state/store.ts";
+import type { Turn } from "../state/types.ts";
+import { GatewayError } from "./errors.ts";
 
 export interface TurnSchedulerOptions {
   state: StateStore;

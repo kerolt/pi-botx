@@ -3,4 +3,4 @@ export {
   ConnectionWatchdog,
   type ConnectionWatchdogOptions,
   type WatchdogChannel,
-} from "./watchdog.js";
+} from "./watchdog.ts";

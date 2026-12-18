@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { removeStaleSocket } from "../../src/core/control/server.js";
+import { removeStaleSocket } from "../../src/core/control/server.ts";
 
 let root: string;
 

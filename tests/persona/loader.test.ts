@@ -1,10 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PersonaPreset } from "../../src/core/domain/persona.js";
-import { PersonaError } from "../../src/core/persona/errors.js";
-import { indexPersonas, loadPersonaFile, loadPersonas } from "../../src/core/persona/loader.js";
-import { createTempDir, removeTempDir } from "../config/temp.js";
+import type { PersonaPreset } from "../../src/core/domain/persona.ts";
+import { PersonaError } from "../../src/core/persona/errors.ts";
+import { indexPersonas, loadPersonaFile, loadPersonas } from "../../src/core/persona/loader.ts";
+import { createTempDir, removeTempDir } from "../config/temp.ts";
 
 let directory: string;
 let personasDir: string;

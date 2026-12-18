@@ -13,16 +13,16 @@ import {
   type Skill,
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
-import type { Bot, ModelRef } from "../domain/bot.js";
-import type { PersonaPreset } from "../domain/persona.js";
-import { RuntimeError } from "./errors.js";
+import type { Bot, ModelRef } from "../domain/bot.ts";
+import type { PersonaPreset } from "../domain/persona.ts";
+import { RuntimeError } from "./errors.ts";
 import {
   buildExtensionCatalog,
   type ExtensionCatalog,
   type ExtensionSelection,
   selectExtensions,
-} from "./extension-selection.js";
-import { SessionHandle, type ThinkingLevel } from "./session-handle.js";
+} from "./extension-selection.ts";
+import { SessionHandle, type ThinkingLevel } from "./session-handle.ts";
 
 type ResolvedModel = NonNullable<ReturnType<ModelRuntime["getModel"]>>;
 

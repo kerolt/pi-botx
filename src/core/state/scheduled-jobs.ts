@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import { type Row, readString, toScheduledJob, toScheduledJobRun } from "./rows.js";
-import { nowIso } from "./time.js";
+import { StateError } from "./errors.ts";
+import { type Row, readString, toScheduledJob, toScheduledJobRun } from "./rows.ts";
+import { nowIso } from "./time.ts";
 import type {
   JobCounts,
   JobRunFinalState,
@@ -11,7 +11,7 @@ import type {
   ScheduledJobPatch,
   ScheduledJobRun,
   ScheduledJobRunInput,
-} from "./types.js";
+} from "./types.ts";
 
 const JOB_COLUMNS =
   "id, bot_id, channel, tenant_or_domain, chat_id, thread_id, creator_id, creator_name, title, kind, prompt, command, model, expression, timezone, catch_up_minutes, delivery, status, failure_count, next_run_at, last_run_at, created_at, updated_at";

@@ -2,18 +2,18 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createFeishuChannelFactory } from "../../src/channel/feishu/factory.js";
-import { ChannelError } from "../../src/core/channel/errors.js";
-import { ChannelManager } from "../../src/core/channel/manager.js";
+import { createFeishuChannelFactory } from "../../src/channel/feishu/factory.ts";
+import { ChannelError } from "../../src/core/channel/errors.ts";
+import { ChannelManager } from "../../src/core/channel/manager.ts";
 import type {
   ChannelAdapter,
   ChannelAdapterFactory,
   ChannelCapabilities,
   ChannelCommandPanelReport,
   ChannelCommandSpec,
-} from "../../src/core/contracts/index.js";
-import type { Bot } from "../../src/core/domain/bot.js";
-import { botFor } from "../gateway/harness.js";
+} from "../../src/core/contracts/index.ts";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import { botFor } from "../gateway/harness.ts";
 
 let root: string;
 let bot: Bot;

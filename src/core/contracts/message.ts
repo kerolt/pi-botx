@@ -3,10 +3,10 @@ import {
   type InboundContentBlock,
   InboundContentBlockSchema,
   OutboundBlockSchema,
-} from "./blocks.js";
-import { IdentifierSchema, IsoTimestampSchema, MessageActorSchema } from "./primitives.js";
-import { DeliveryTargetSchema } from "./target.js";
-import { createParser } from "./validation.js";
+} from "./blocks.ts";
+import { IdentifierSchema, IsoTimestampSchema, MessageActorSchema } from "./primitives.ts";
+import { DeliveryTargetSchema } from "./target.ts";
+import { createParser } from "./validation.ts";
 
 /** 会话类型。私聊、群聊和话题分别对应独立的 Pi Session。 */
 export const ChatTypeSchema = Type.Union([

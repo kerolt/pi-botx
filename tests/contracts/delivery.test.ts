@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDeliveryReceipt } from "../../src/core/contracts/delivery.js";
-import { target } from "../fixtures.js";
+import { parseDeliveryReceipt } from "../../src/core/contracts/delivery.ts";
+import { target } from "../fixtures.ts";
 
 const baseReceipt = {
   id: "rcpt_01",

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { controlRequest } from "../../src/cli/client.js";
-import type { CliIo } from "../../src/cli/io.js";
-import { runCli } from "../../src/cli/main.js";
-import type { AgentRuntime } from "../../src/cli/setup.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import type { StatusResponse } from "../../src/core/control/types.js";
-import type { ScheduledJob, ScheduledJobRun } from "../../src/core/state/types.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
+import { controlRequest } from "../../src/cli/client.ts";
+import type { CliIo } from "../../src/cli/io.ts";
+import { runCli } from "../../src/cli/main.ts";
+import type { AgentRuntime } from "../../src/cli/setup.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import type { StatusResponse } from "../../src/core/control/types.ts";
+import type { ScheduledJob, ScheduledJobRun } from "../../src/core/state/types.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
 
 let fixture: CliFixture;
 let runtime: AgentRuntime;

@@ -1,15 +1,15 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
-import { type OpenStateDatabaseOptions, openStateDatabase } from "./database.js";
-import { DeliveryReceiptRepository } from "./delivery-receipts.js";
-import { StateError } from "./errors.js";
-import { InboundEventRepository } from "./inbound-events.js";
-import { InteractionRepository } from "./interactions.js";
-import { currentSchemaVersion } from "./migrations.js";
-import { ScheduledJobRepository, ScheduledJobRunRepository } from "./scheduled-jobs.js";
-import { SessionBindingRepository } from "./session-bindings.js";
-import { TurnRepository } from "./turns.js";
-import type { RecoveryReport, StateDatabaseInfo } from "./types.js";
-import { WorkspaceRepository } from "./workspaces.js";
+import { type OpenStateDatabaseOptions, openStateDatabase } from "./database.ts";
+import { DeliveryReceiptRepository } from "./delivery-receipts.ts";
+import { StateError } from "./errors.ts";
+import { InboundEventRepository } from "./inbound-events.ts";
+import { InteractionRepository } from "./interactions.ts";
+import { currentSchemaVersion } from "./migrations.ts";
+import { ScheduledJobRepository, ScheduledJobRunRepository } from "./scheduled-jobs.ts";
+import { SessionBindingRepository } from "./session-bindings.ts";
+import { TurnRepository } from "./turns.ts";
+import type { RecoveryReport, StateDatabaseInfo } from "./types.ts";
+import { WorkspaceRepository } from "./workspaces.ts";
 
 const PRAGMA_NAMES = ["journal_mode", "foreign_keys", "busy_timeout"] as const;
 

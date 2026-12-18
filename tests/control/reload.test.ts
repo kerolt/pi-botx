@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CliError, controlRequest } from "../../src/cli/client.js";
-import type { AgentRuntime } from "../../src/cli/setup.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import { readCredentialsFile, writeCredentialsFile } from "../../src/core/config/credentials.js";
+import { CliError, controlRequest } from "../../src/cli/client.ts";
+import type { AgentRuntime } from "../../src/cli/setup.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import { readCredentialsFile, writeCredentialsFile } from "../../src/core/config/credentials.ts";
 import {
   readPiImConfigOrDefault,
   withDataDirLock,
   writePiImConfigAtomic,
-} from "../../src/core/config/store.js";
-import type { BotSummary, ReloadResult } from "../../src/core/control/types.js";
-import { parseBot } from "../../src/core/domain/bot.js";
-import type { PersonaPreset } from "../../src/core/domain/persona.js";
-import { writePersonaFile } from "../../src/core/persona/store.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
+} from "../../src/core/config/store.ts";
+import type { BotSummary, ReloadResult } from "../../src/core/control/types.ts";
+import { parseBot } from "../../src/core/domain/bot.ts";
+import type { PersonaPreset } from "../../src/core/domain/persona.ts";
+import { writePersonaFile } from "../../src/core/persona/store.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
 
 let fixture: CliFixture;
 let runtime: AgentRuntime;

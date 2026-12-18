@@ -2,21 +2,21 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { feishuOnboarding } from "../../src/channel/feishu/onboarding.js";
-import { controlRequest } from "../../src/cli/client.js";
-import type { CliIo } from "../../src/cli/io.js";
-import { runCli } from "../../src/cli/main.js";
+import { feishuOnboarding } from "../../src/channel/feishu/onboarding.ts";
+import { controlRequest } from "../../src/cli/client.ts";
+import type { CliIo } from "../../src/cli/io.ts";
+import { runCli } from "../../src/cli/main.ts";
 import {
   findBoundBotId,
   readCredentialsOrEmpty,
   rebindOnboardedBot,
-} from "../../src/cli/management.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import { writeCredentialsFile } from "../../src/core/config/credentials.js";
-import { type PiImPaths, resolvePiImPaths } from "../../src/core/config/paths.js";
-import { readPiImConfigOrDefault, writePiImConfigAtomic } from "../../src/core/config/store.js";
-import type { ChannelOnboardingResult } from "../../src/core/contracts/channel.js";
-import { parseBot } from "../../src/core/domain/bot.js";
+} from "../../src/cli/management.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import { writeCredentialsFile } from "../../src/core/config/credentials.ts";
+import { type PiImPaths, resolvePiImPaths } from "../../src/core/config/paths.ts";
+import { readPiImConfigOrDefault, writePiImConfigAtomic } from "../../src/core/config/store.ts";
+import type { ChannelOnboardingResult } from "../../src/core/contracts/channel.ts";
+import { parseBot } from "../../src/core/domain/bot.ts";
 
 let root: string;
 let paths: PiImPaths;

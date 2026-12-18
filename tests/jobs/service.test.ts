@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { InboundMessage } from "../../src/core/contracts/message.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import type { CreateJobInput } from "../../src/core/jobs/service.js";
+import type { InboundMessage } from "../../src/core/contracts/message.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import type { CreateJobInput } from "../../src/core/jobs/service.ts";
 import {
   createJobsTestEnv,
   JOB_ADMIN,
@@ -9,7 +9,7 @@ import {
   JOB_THREAD,
   JOB_USER,
   type JobsTestEnv,
-} from "./harness.js";
+} from "./harness.ts";
 
 let env: JobsTestEnv;
 

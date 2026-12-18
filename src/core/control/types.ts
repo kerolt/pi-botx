@@ -1,7 +1,7 @@
-import type { ChannelCommandPanelReport, ChannelConnectionState } from "../contracts/channel.js";
-import type { Bot } from "../domain/bot.js";
-import type { PersonaPreset } from "../domain/persona.js";
-import type { JobCounts, StateDatabaseInfo, TurnState } from "../state/types.js";
+import type { ChannelCommandPanelReport, ChannelConnectionState } from "../contracts/channel.ts";
+import type { Bot } from "../domain/bot.ts";
+import type { PersonaPreset } from "../domain/persona.ts";
+import type { JobCounts, StateDatabaseInfo, TurnState } from "../state/types.ts";
 
 export interface GatewayStatus {
   pid: number;

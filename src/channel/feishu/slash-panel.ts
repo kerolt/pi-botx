@@ -1,7 +1,7 @@
 import type {
   ChannelCommandPanelReport,
   ChannelCommandSpec,
-} from "../../core/contracts/channel.js";
+} from "../../core/contracts/channel.ts";
 
 /** 平台已注册的一条面板命令，`command` 可能带前导斜杠。 */
 export interface SlashPanelEntry {

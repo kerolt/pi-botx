@@ -2,14 +2,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { CliIo } from "../../src/cli/io.js";
+import type { CliIo } from "../../src/cli/io.ts";
 import {
   serviceControl,
   serviceLogs,
   serviceStatus,
   serviceUninstall,
-} from "../../src/cli/systemd/service.js";
-import { resolvePiImPaths } from "../../src/core/config/paths.js";
+} from "../../src/cli/systemd/service.ts";
+import { resolvePiImPaths } from "../../src/core/config/paths.ts";
 
 const MISSING_UNIT = "pi-im-test-missing-unit-9.service";
 

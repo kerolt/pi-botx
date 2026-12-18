@@ -1,2 +1,2 @@
-export * from "./bot.js";
-export * from "./persona.js";
+export * from "./bot.ts";
+export * from "./persona.ts";

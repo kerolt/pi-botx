@@ -1,5 +1,5 @@
-import type { ChannelCommandPanelReport } from "../../core/contracts/index.js";
-import type { CliIo } from "../io.js";
+import type { ChannelCommandPanelReport } from "../../core/contracts/index.ts";
+import type { CliIo } from "../io.ts";
 
 export interface ControlCommandOptions {
   socketPath: string;

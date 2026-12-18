@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseInboundMessage, parseOutboundMessage } from "../../src/core/contracts/message.js";
-import { inboundMessage, outboundMessage } from "../fixtures.js";
+import { parseInboundMessage, parseOutboundMessage } from "../../src/core/contracts/message.ts";
+import { inboundMessage, outboundMessage } from "../fixtures.ts";
 
 describe("InboundMessage", () => {
   it("接受归一化后的入站消息", () => {

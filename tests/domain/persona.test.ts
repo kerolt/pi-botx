@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parsePersonaFrontmatter, parsePersonaPreset } from "../../src/core/domain/persona.js";
-import { persona } from "../fixtures.js";
+import { parsePersonaFrontmatter, parsePersonaPreset } from "../../src/core/domain/persona.ts";
+import { persona } from "../fixtures.ts";
 
 describe("PersonaPreset", () => {
   it("接受完整的人格", () => {

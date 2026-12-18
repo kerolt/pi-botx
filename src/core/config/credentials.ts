@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { chmod, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { type Static, Type } from "typebox";
-import { createParser } from "../contracts/validation.js";
-import { CredentialError } from "./errors.js";
+import { createParser } from "../contracts/validation.ts";
+import { CredentialError } from "./errors.ts";
 
 /** 凭据文件格式版本。 */
 export const CREDENTIALS_SCHEMA_VERSION = 1;

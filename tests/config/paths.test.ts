@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolvePiImPaths } from "../../src/core/config/paths.js";
+import { resolvePiImPaths } from "../../src/core/config/paths.ts";
 
 describe("resolvePiImPaths", () => {
   it("使用 PI_CODING_AGENT_DIR 作为 agent directory", () => {

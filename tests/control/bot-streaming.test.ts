@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { controlRequest } from "../../src/cli/client.js";
-import type { AgentRuntime } from "../../src/cli/setup.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import { type PiImConfig, parsePiImConfig } from "../../src/core/config/schema.js";
-import type { BotDetail } from "../../src/core/control/types.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
+import { controlRequest } from "../../src/cli/client.ts";
+import type { AgentRuntime } from "../../src/cli/setup.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import { type PiImConfig, parsePiImConfig } from "../../src/core/config/schema.ts";
+import type { BotDetail } from "../../src/core/control/types.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
 
 let fixture: CliFixture;
 let runtime: AgentRuntime | undefined;

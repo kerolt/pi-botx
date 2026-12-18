@@ -1,8 +1,8 @@
-import type { SessionSummary } from "../../core/control/types.js";
-import type { SessionBindingSummary } from "../../core/gateway/session-binding.js";
-import { CliError, controlRequest, isControlUnavailable } from "../client.js";
-import { printJson } from "../io.js";
-import { type ControlCommandOptions, displayTargetKey, printFields } from "./common.js";
+import type { SessionSummary } from "../../core/control/types.ts";
+import type { SessionBindingSummary } from "../../core/gateway/session-binding.ts";
+import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
+import { printJson } from "../io.ts";
+import { type ControlCommandOptions, displayTargetKey, printFields } from "./common.ts";
 
 export interface SessionBindOptions extends ControlCommandOptions {
   bot: string;

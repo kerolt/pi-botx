@@ -1,7 +1,7 @@
-import type { CardBlock } from "../contracts/blocks.js";
-import type { InteractionRequest } from "../contracts/interaction.js";
-import type { DeliveryTarget } from "../contracts/target.js";
-import type { RuntimeEvent } from "../runtime/events.js";
+import type { CardBlock } from "../contracts/blocks.ts";
+import type { InteractionRequest } from "../contracts/interaction.ts";
+import type { DeliveryTarget } from "../contracts/target.ts";
+import type { RuntimeEvent } from "../runtime/events.ts";
 
 export type TurnTerminalState = "succeeded" | "failed" | "cancelled";
 

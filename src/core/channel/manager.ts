@@ -1,4 +1,4 @@
-import type { ResolvedCredentials } from "../config/credentials.js";
+import type { ResolvedCredentials } from "../config/credentials.ts";
 import type {
   ChannelAdapter,
   ChannelAdapterFactory,
@@ -10,10 +10,10 @@ import type {
   InboundMessage,
   InteractionAnswer,
   InteractionAnswerOutcome,
-} from "../contracts/index.js";
-import type { Bot } from "../domain/bot.js";
-import type { ChannelConnectionControl } from "../network/index.js";
-import { ChannelError } from "./errors.js";
+} from "../contracts/index.ts";
+import type { Bot } from "../domain/bot.ts";
+import type { ChannelConnectionControl } from "../network/index.ts";
+import { ChannelError } from "./errors.ts";
 
 export interface ChannelManagerOptions {
   bots: readonly Bot[];

@@ -1,11 +1,11 @@
-import type { PiImPaths } from "../config/paths.js";
+import type { PiImPaths } from "../config/paths.ts";
 import {
   readPiImConfigOrDefault,
   withDataDirLock,
   writePiImConfigAtomic,
-} from "../config/store.js";
-import type { Bot, ModelRef } from "../domain/bot.js";
-import { GatewayError } from "./errors.js";
+} from "../config/store.ts";
+import type { Bot, ModelRef } from "../domain/bot.ts";
+import { GatewayError } from "./errors.ts";
 
 export interface BotConfigRequest {
   paths: PiImPaths;

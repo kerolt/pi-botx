@@ -1,10 +1,10 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import matter from "gray-matter";
-import { writeFileAtomic } from "../config/atomic.js";
-import { PersonaPresetIdSchema } from "../contracts/primitives.js";
-import { createParser } from "../contracts/validation.js";
-import { type PersonaPreset, parsePersonaPreset } from "../domain/persona.js";
+import { writeFileAtomic } from "../config/atomic.ts";
+import { PersonaPresetIdSchema } from "../contracts/primitives.ts";
+import { createParser } from "../contracts/validation.ts";
+import { type PersonaPreset, parsePersonaPreset } from "../domain/persona.ts";
 
 const PERSONA_FILE_MODE = 0o600;
 const parsePersonaId = createParser(PersonaPresetIdSchema, "PersonaPreset ID");

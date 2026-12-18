@@ -2,11 +2,11 @@ import { constants } from "node:fs";
 import { access } from "node:fs/promises";
 import { basename } from "node:path";
 import { type Static, Type } from "typebox";
-import type { ChannelCapabilities } from "../contracts/channel.js";
-import type { OutboundMessage } from "../contracts/message.js";
-import type { DeliveryTarget } from "../contracts/target.js";
-import { createParser } from "../contracts/validation.js";
-import { ControlError } from "./errors.js";
+import type { ChannelCapabilities } from "../contracts/channel.ts";
+import type { OutboundMessage } from "../contracts/message.ts";
+import type { DeliveryTarget } from "../contracts/target.ts";
+import { createParser } from "../contracts/validation.ts";
+import { ControlError } from "./errors.ts";
 
 const CHAT_ID = Type.String({ minLength: 1, maxLength: 256 });
 const TENANT = Type.String({ minLength: 1, maxLength: 256 });

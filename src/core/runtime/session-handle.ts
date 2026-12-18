@@ -5,17 +5,17 @@ import type {
   ExtensionUIContext,
   ExtensionUIDialogOptions,
 } from "@earendil-works/pi-coding-agent";
-import type { InteractionInput, InteractionResponse } from "../contracts/interaction.js";
-import { RuntimeError } from "./errors.js";
+import type { InteractionInput, InteractionResponse } from "../contracts/interaction.ts";
+import { RuntimeError } from "./errors.ts";
 import {
   type InteractionSettledReason,
   type NoticeLevel,
   type RuntimeEvent,
   type RuntimeEventListener,
   translateSessionEvent,
-} from "./events.js";
-import { type HistoryEntry, readSessionHistory } from "./history.js";
-import { createImUiContext } from "./ui-context.js";
+} from "./events.ts";
+import { type HistoryEntry, readSessionHistory } from "./history.ts";
+import { createImUiContext } from "./ui-context.ts";
 
 /** 交互请求的默认有效期：十分钟。 */
 export const DEFAULT_INTERACTION_TIMEOUT_MS = 10 * 60 * 1000;

@@ -1,10 +1,10 @@
 import { readFile, stat } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { writePiImConfigAtomic } from "../../src/core/config/store.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import type { GatewayEvent } from "../../src/core/gateway/events.js";
-import type { Gateway } from "../../src/core/gateway/gateway.js";
-import { inbound } from "./fixtures.js";
+import { writePiImConfigAtomic } from "../../src/core/config/store.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import type { GatewayEvent } from "../../src/core/gateway/events.ts";
+import type { Gateway } from "../../src/core/gateway/gateway.ts";
+import { inbound } from "./fixtures.ts";
 import {
   ADMIN_ID,
   createGateway,
@@ -15,7 +15,7 @@ import {
   readEvidence,
   replyTextOf,
   USER_ID,
-} from "./harness.js";
+} from "./harness.ts";
 
 const TEST_PROVIDER = "test-provider";
 

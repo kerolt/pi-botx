@@ -1,6 +1,6 @@
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { ContractError, createChecker, createParser } from "../../src/core/contracts/validation.js";
+import { ContractError, createChecker, createParser } from "../../src/core/contracts/validation.ts";
 
 const Schema = Type.Object(
   {

@@ -1,26 +1,26 @@
 import { stat } from "node:fs/promises";
-import { resolveWorkspacePath } from "../config/paths.js";
-import type { PiImConfig } from "../config/schema.js";
-import { isMissingPath } from "../config/store.js";
-import type { CardBlock } from "../contracts/blocks.js";
+import { resolveWorkspacePath } from "../config/paths.ts";
+import type { PiImConfig } from "../config/schema.ts";
+import { isMissingPath } from "../config/store.ts";
+import type { CardBlock } from "../contracts/blocks.ts";
 import {
   COMMAND_NAMES,
   COMMAND_SPECS,
   type CommandName,
   type CommandSpec,
-} from "../contracts/commands.js";
-import type { InboundMessage } from "../contracts/message.js";
-import { deliveryTargetKey } from "../contracts/target.js";
-import type { Bot, ModelRef } from "../domain/bot.js";
-import type { PersonaPreset } from "../domain/persona.js";
-import { JobError } from "../jobs/schedule.js";
-import type { ScheduleService } from "../jobs/service.js";
-import { targetKeyOf } from "../jobs/service.js";
-import type { StateStore } from "../state/store.js";
-import { commandCard, errorCard, successCard, warningCard } from "./cards.js";
-import { formatContextUsage } from "./context-window.js";
-import { GatewayError } from "./errors.js";
-import type { SessionRouter } from "./router.js";
+} from "../contracts/commands.ts";
+import type { InboundMessage } from "../contracts/message.ts";
+import { deliveryTargetKey } from "../contracts/target.ts";
+import type { Bot, ModelRef } from "../domain/bot.ts";
+import type { PersonaPreset } from "../domain/persona.ts";
+import { JobError } from "../jobs/schedule.ts";
+import type { ScheduleService } from "../jobs/service.ts";
+import { targetKeyOf } from "../jobs/service.ts";
+import type { StateStore } from "../state/store.ts";
+import { commandCard, errorCard, successCard, warningCard } from "./cards.ts";
+import { formatContextUsage } from "./context-window.ts";
+import { GatewayError } from "./errors.ts";
+import type { SessionRouter } from "./router.ts";
 
 /** 命令别名与规范名的对应关系。 */
 export const COMMAND_ALIASES = { "/persona": "/preset" } as const;

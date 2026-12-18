@@ -7,9 +7,9 @@ import {
   readCredentialsFile,
   resolveCredentials,
   writeCredentialsFile,
-} from "../../src/core/config/credentials.js";
-import { CredentialError } from "../../src/core/config/errors.js";
-import { createTempDir, removeTempDir } from "./temp.js";
+} from "../../src/core/config/credentials.ts";
+import { CredentialError } from "../../src/core/config/errors.ts";
+import { createTempDir, removeTempDir } from "./temp.ts";
 
 const credentialsFile = {
   schemaVersion: 1 as const,

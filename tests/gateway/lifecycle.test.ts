@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { type AgentRuntime, startAgentRuntime } from "../../src/cli/setup.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import { GatewayError } from "../../src/core/gateway/errors.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
-import { inbound } from "./fixtures.js";
+import { type AgentRuntime, startAgentRuntime } from "../../src/cli/setup.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { GatewayError } from "../../src/core/gateway/errors.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
+import { inbound } from "./fixtures.ts";
 import {
   createGateway,
   createGatewayTestEnv,
@@ -13,7 +13,7 @@ import {
   type GatewayTestEnv,
   readEvidence,
   seedQueuedTurn,
-} from "./harness.js";
+} from "./harness.ts";
 
 let env: GatewayTestEnv | undefined;
 let fixture: CliFixture | undefined;

@@ -1,4 +1,4 @@
-import type { ChannelConnectionState } from "../contracts/channel.js";
+import type { ChannelConnectionState } from "../contracts/channel.ts";
 
 /** 巡检需要读到的渠道状态。 */
 export interface WatchdogChannel {

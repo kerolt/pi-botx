@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { evaluateAccess } from "../../src/core/gateway/access.js";
-import { inbound } from "./fixtures.js";
-import { ADMIN_ID, botFor, USER_ID } from "./harness.js";
+import { evaluateAccess } from "../../src/core/gateway/access.ts";
+import { inbound } from "./fixtures.ts";
+import { ADMIN_ID, botFor, USER_ID } from "./harness.ts";
 
 const bot = botFor("/tmp/pi-im-workspace", "support-bot", "feishu-support");
 

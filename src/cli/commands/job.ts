@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
-import type { JobDelivery, ScheduledJob, ScheduledJobRun } from "../../core/state/types.js";
-import { CliError, controlRequest, isControlUnavailable } from "../client.js";
-import { printJson } from "../io.js";
-import { type ControlCommandOptions, printFields } from "./common.js";
+import type { JobDelivery, ScheduledJob, ScheduledJobRun } from "../../core/state/types.ts";
+import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
+import { printJson } from "../io.ts";
+import { type ControlCommandOptions, printFields } from "./common.ts";
 
 export interface JobListOptions extends ControlCommandOptions {
   bot?: string;

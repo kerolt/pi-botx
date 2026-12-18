@@ -5,8 +5,8 @@ import {
   IdentifierSchema,
   IsoTimestampSchema,
   PersonaPresetIdSchema,
-} from "../contracts/primitives.js";
-import { createParser } from "../contracts/validation.js";
+} from "../contracts/primitives.ts";
+import { createParser } from "../contracts/validation.ts";
 
 /** 凭据引用名。真正的凭据值存放在 `credentials.json`，不进入普通配置。 */
 export const CredentialRefSchema = Type.String({

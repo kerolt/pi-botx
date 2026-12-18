@@ -2,11 +2,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildOutboundSendSteps, FeishuChannelAdapter } from "../../src/channel/feishu/adapter.js";
-import type { DeliveryTarget, OutboundMessage } from "../../src/core/contracts/index.js";
-import { ContractError } from "../../src/core/contracts/validation.js";
-import type { Bot } from "../../src/core/domain/bot.js";
-import { botFor } from "../gateway/harness.js";
+import { buildOutboundSendSteps, FeishuChannelAdapter } from "../../src/channel/feishu/adapter.ts";
+import type { DeliveryTarget, OutboundMessage } from "../../src/core/contracts/index.ts";
+import { ContractError } from "../../src/core/contracts/validation.ts";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import { botFor } from "../gateway/harness.ts";
 
 const target: DeliveryTarget = {
   botId: "support-bot",

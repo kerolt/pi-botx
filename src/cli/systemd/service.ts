@@ -1,9 +1,9 @@
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { writeFileAtomic } from "../../core/config/atomic.js";
-import type { PiImPaths } from "../../core/config/paths.js";
-import type { CliIo } from "../io.js";
+import { writeFileAtomic } from "../../core/config/atomic.ts";
+import type { PiImPaths } from "../../core/config/paths.ts";
+import type { CliIo } from "../io.ts";
 import {
   assertSystemdAvailable,
   classifyUnit,
@@ -13,7 +13,7 @@ import {
   SystemdUnavailableError,
   systemctl,
   UnitNotInstalledError,
-} from "./systemctl.js";
+} from "./systemctl.ts";
 import {
   assertPrintable,
   ownershipOf,
@@ -23,7 +23,7 @@ import {
   resolveUnitDir,
   unitPaths,
   unitUsesAgentDirectory,
-} from "./unit.js";
+} from "./unit.ts";
 
 export interface ServiceCommandOptions {
   paths: PiImPaths;

@@ -1,12 +1,12 @@
 import { join } from "node:path";
-import { readCredentialsFile } from "../core/config/credentials.js";
-import type { PiImPaths } from "../core/config/paths.js";
-import { loadPiImConfigMigrating } from "../core/config/store.js";
-import { loadPersonas } from "../core/persona/loader.js";
-import { PiRuntime } from "../core/runtime/runtime.js";
-import { StateStore } from "../core/state/store.js";
-import type { CliIo } from "./io.js";
-import { printJson } from "./io.js";
+import { readCredentialsFile } from "../core/config/credentials.ts";
+import type { PiImPaths } from "../core/config/paths.ts";
+import { loadPiImConfigMigrating } from "../core/config/store.ts";
+import { loadPersonas } from "../core/persona/loader.ts";
+import { PiRuntime } from "../core/runtime/runtime.ts";
+import { StateStore } from "../core/state/store.ts";
+import type { CliIo } from "./io.ts";
+import { printJson } from "./io.ts";
 
 export interface DoctorCheck {
   name: string;

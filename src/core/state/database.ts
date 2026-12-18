@@ -1,8 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import { applyMigrations } from "./migrations.js";
+import { StateError } from "./errors.ts";
+import { applyMigrations } from "./migrations.ts";
 
 export const DEFAULT_BUSY_TIMEOUT_MS = 5000;
 

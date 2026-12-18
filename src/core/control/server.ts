@@ -3,15 +3,15 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { connect } from "node:net";
 import { dirname } from "node:path";
 import { Type } from "typebox";
-import { ContractError, createParser } from "../contracts/validation.js";
-import { JobError } from "../jobs/schedule.js";
-import { StateError } from "../state/errors.js";
-import type { TurnResolutionAction } from "../state/types.js";
-import { ControlError } from "./errors.js";
-import { parseCreateJobBody, parseUpdateJobBody } from "./jobs.js";
-import { parseSendBody } from "./send.js";
-import type { ControlService } from "./service.js";
-import { parseBindSessionBody, parseUnbindSessionBody } from "./sessions.js";
+import { ContractError, createParser } from "../contracts/validation.ts";
+import { JobError } from "../jobs/schedule.ts";
+import { StateError } from "../state/errors.ts";
+import type { TurnResolutionAction } from "../state/types.ts";
+import { ControlError } from "./errors.ts";
+import { parseCreateJobBody, parseUpdateJobBody } from "./jobs.ts";
+import { parseSendBody } from "./send.ts";
+import type { ControlService } from "./service.ts";
+import { parseBindSessionBody, parseUnbindSessionBody } from "./sessions.ts";
 
 const MAX_BODY_BYTES = 256 * 1024;
 

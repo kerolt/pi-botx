@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { defaultAccessPolicy, parseBot } from "../../src/core/domain/bot.js";
-import { bot } from "../fixtures.js";
+import { defaultAccessPolicy, parseBot } from "../../src/core/domain/bot.ts";
+import { bot } from "../fixtures.ts";
 
 describe("Bot", () => {
   it("接受完整的机器人配置", () => {

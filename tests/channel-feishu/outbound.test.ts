@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildOutboundSendSteps } from "../../src/channel/feishu/adapter.js";
-import type { DeliveryTarget, OutboundMessage } from "../../src/core/contracts/index.js";
+import { buildOutboundSendSteps } from "../../src/channel/feishu/adapter.ts";
+import type { DeliveryTarget, OutboundMessage } from "../../src/core/contracts/index.ts";
 
 const target: DeliveryTarget = {
   botId: "support-bot",

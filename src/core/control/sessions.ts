@@ -1,5 +1,5 @@
 import { type Static, Type } from "typebox";
-import { createParser } from "../contracts/validation.js";
+import { createParser } from "../contracts/validation.ts";
 
 const targetProperties = {
   botId: Type.String({ minLength: 1, maxLength: 128 }),

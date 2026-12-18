@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { SendResponse } from "../../core/control/send.js";
-import { CliError, controlRequest, isControlUnavailable } from "../client.js";
-import { printJson } from "../io.js";
-import { type ControlCommandOptions, printFields } from "./common.js";
+import type { SendResponse } from "../../core/control/send.ts";
+import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
+import { printJson } from "../io.ts";
+import { type ControlCommandOptions, printFields } from "./common.ts";
 
 export interface SendCommandOptions extends ControlCommandOptions {
   bot: string;

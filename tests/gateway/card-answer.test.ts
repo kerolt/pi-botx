@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import type { GatewayEvent } from "../../src/core/gateway/events.js";
-import type { Gateway } from "../../src/core/gateway/gateway.js";
-import type { InteractionRecord } from "../../src/core/state/types.js";
-import { inbound } from "./fixtures.js";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import type { GatewayEvent } from "../../src/core/gateway/events.ts";
+import type { Gateway } from "../../src/core/gateway/gateway.ts";
+import type { InteractionRecord } from "../../src/core/state/types.ts";
+import { inbound } from "./fixtures.ts";
 import {
   ADMIN_ID,
   createGateway,
@@ -14,7 +14,7 @@ import {
   readInteractionEvidence,
   requireTurn,
   USER_ID,
-} from "./harness.js";
+} from "./harness.ts";
 
 const DIRECT_KEY = deliveryTargetKey(inbound({}).target);
 

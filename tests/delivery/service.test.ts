@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DeliveryReceipt } from "../../src/core/contracts/delivery.js";
-import { composeFinalText, mapReceiptForStorage } from "../../src/core/delivery/service.js";
+import type { DeliveryReceipt } from "../../src/core/contracts/delivery.ts";
+import { composeFinalText, mapReceiptForStorage } from "../../src/core/delivery/service.ts";
 
 const target = {
   botId: "support-bot",

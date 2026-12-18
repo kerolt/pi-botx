@@ -1,14 +1,14 @@
 import type { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import { type Row, readOptionalString, readString } from "./rows.js";
-import { nowIso } from "./time.js";
+import { StateError } from "./errors.ts";
+import { type Row, readOptionalString, readString } from "./rows.ts";
+import { nowIso } from "./time.ts";
 import {
   INTERACTION_STATES,
   type InteractionCreateInput,
   type InteractionFinalState,
   type InteractionRecord,
   type InteractionState,
-} from "./types.js";
+} from "./types.ts";
 
 const COLUMNS =
   "request_id, bot_id, target_key, turn_id, conversation_type, request_json, state, created_at, settled_at, answer_json";

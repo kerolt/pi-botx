@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import lockfile from "proper-lockfile";
-import { ControlError } from "./errors.js";
+import { ControlError } from "./errors.ts";
 
 export interface RunLock {
   release(): Promise<void>;

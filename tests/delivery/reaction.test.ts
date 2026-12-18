@@ -2,13 +2,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ChannelAdapter, ChannelCapabilities } from "../../src/core/contracts/channel.js";
-import type { DeliveryReceipt } from "../../src/core/contracts/delivery.js";
-import type { OutboundMessage } from "../../src/core/contracts/message.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import { DeliveryService } from "../../src/core/delivery/service.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { inbound } from "../gateway/fixtures.js";
+import type { ChannelAdapter, ChannelCapabilities } from "../../src/core/contracts/channel.ts";
+import type { DeliveryReceipt } from "../../src/core/contracts/delivery.ts";
+import type { OutboundMessage } from "../../src/core/contracts/message.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { DeliveryService } from "../../src/core/delivery/service.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { inbound } from "../gateway/fixtures.ts";
 
 const NOW = "2026-12-03T08:30:00.000Z";
 

@@ -3,7 +3,7 @@ import type {
   DeliveryTarget,
   InteractionRequest,
   OutboundMessage,
-} from "../contracts/index.js";
+} from "../contracts/index.ts";
 
 /** 交互提问的投递形态：支持卡片的渠道发卡片，其余发纯文本。 */
 export type InteractionDelivery =

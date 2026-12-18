@@ -1,13 +1,13 @@
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
-import type { InboundMessage } from "../contracts/message.js";
-import { deliveryTargetKey } from "../contracts/target.js";
-import type { Bot } from "../domain/bot.js";
-import { type PersonaPreset, parsePersonaPreset } from "../domain/persona.js";
-import type { PiRuntime } from "../runtime/runtime.js";
-import type { SessionHandle } from "../runtime/session-handle.js";
-import type { StateStore } from "../state/store.js";
-import type { SessionBinding } from "../state/types.js";
-import { GatewayError } from "./errors.js";
+import type { InboundMessage } from "../contracts/message.ts";
+import { deliveryTargetKey } from "../contracts/target.ts";
+import type { Bot } from "../domain/bot.ts";
+import { type PersonaPreset, parsePersonaPreset } from "../domain/persona.ts";
+import type { PiRuntime } from "../runtime/runtime.ts";
+import type { SessionHandle } from "../runtime/session-handle.ts";
+import type { StateStore } from "../state/store.ts";
+import type { SessionBinding } from "../state/types.ts";
+import { GatewayError } from "./errors.ts";
 
 export interface SessionRouterOptions {
   runtime: PiRuntime;

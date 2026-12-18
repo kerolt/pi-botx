@@ -1,10 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_BUSY_TIMEOUT_MS } from "../../src/core/state/database.js";
-import { LATEST_SCHEMA_VERSION } from "../../src/core/state/migrations.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { bindingInput, inboundEvent, turnInput } from "./fixtures.js";
-import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.js";
+import { DEFAULT_BUSY_TIMEOUT_MS } from "../../src/core/state/database.ts";
+import { LATEST_SCHEMA_VERSION } from "../../src/core/state/migrations.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { bindingInput, inboundEvent, turnInput } from "./fixtures.ts";
+import { createTempDatabase, removeTempDatabase, type TempDatabase } from "./temp.ts";
 
 let temp: TempDatabase;
 let store: StateStore;

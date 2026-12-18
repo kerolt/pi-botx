@@ -2,24 +2,24 @@ import { readFile, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CliError } from "../../src/cli/client.js";
-import { buildSendRequestBody, sendCommand } from "../../src/cli/commands/send.js";
-import type { CliIo } from "../../src/cli/io.js";
-import type { AgentRuntime } from "../../src/cli/setup.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import { type PiImConfig, parsePiImConfig } from "../../src/core/config/schema.js";
+import { CliError } from "../../src/cli/client.ts";
+import { buildSendRequestBody, sendCommand } from "../../src/cli/commands/send.ts";
+import type { CliIo } from "../../src/cli/io.ts";
+import type { AgentRuntime } from "../../src/cli/setup.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import { type PiImConfig, parsePiImConfig } from "../../src/core/config/schema.ts";
 import {
   assertOutboundSupported,
   type ChannelCapabilities,
-} from "../../src/core/contracts/channel.js";
-import { ControlError } from "../../src/core/control/errors.js";
+} from "../../src/core/contracts/channel.ts";
+import { ControlError } from "../../src/core/control/errors.ts";
 import {
   assertAttachmentsReadable,
   buildSendMessage,
   type SendBody,
-} from "../../src/core/control/send.js";
-import { resolveDeliveryTarget } from "../../src/core/control/target.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
+} from "../../src/core/control/send.ts";
+import { resolveDeliveryTarget } from "../../src/core/control/target.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
 
 let fixture: CliFixture;
 let runtime: AgentRuntime | undefined;

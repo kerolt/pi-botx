@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import type { InboundMessage } from "../contracts/message.js";
-import type { RuntimeImage } from "../runtime/session-handle.js";
+import type { InboundMessage } from "../contracts/message.ts";
+import type { RuntimeImage } from "../runtime/session-handle.ts";
 
 export interface PromptInput {
   text: string;

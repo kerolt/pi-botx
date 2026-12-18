@@ -1,8 +1,8 @@
-import type { ChannelCapabilities } from "../src/core/contracts/channel.js";
-import type { InboundMessage, OutboundMessage } from "../src/core/contracts/message.js";
-import type { DeliveryTarget } from "../src/core/contracts/target.js";
-import type { Bot } from "../src/core/domain/bot.js";
-import type { PersonaPreset } from "../src/core/domain/persona.js";
+import type { ChannelCapabilities } from "../src/core/contracts/channel.ts";
+import type { InboundMessage, OutboundMessage } from "../src/core/contracts/message.ts";
+import type { DeliveryTarget } from "../src/core/contracts/target.ts";
+import type { Bot } from "../src/core/domain/bot.ts";
+import type { PersonaPreset } from "../src/core/domain/persona.ts";
 
 export const target: DeliveryTarget = {
   botId: "support-bot",

@@ -1,6 +1,6 @@
 import type { AgentSessionEvent } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
-import { translateSessionEvent } from "../../src/core/runtime/events.js";
+import { translateSessionEvent } from "../../src/core/runtime/events.ts";
 
 type MessageUpdateEvent = Extract<AgentSessionEvent, { type: "message_update" }>;
 type MessageEndEvent = Extract<AgentSessionEvent, { type: "message_end" }>;

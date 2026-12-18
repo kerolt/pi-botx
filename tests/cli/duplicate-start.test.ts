@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type AgentRuntime, startAgentRuntime } from "../../src/cli/setup.js";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { inbound } from "../gateway/fixtures.js";
-import { type CliFixture, createCliFixture } from "./fixtures.js";
+import { type AgentRuntime, startAgentRuntime } from "../../src/cli/setup.ts";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { inbound } from "../gateway/fixtures.ts";
+import { type CliFixture, createCliFixture } from "./fixtures.ts";
 
 let fixture: CliFixture;
 let runtime: AgentRuntime | undefined;

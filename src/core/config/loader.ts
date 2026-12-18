@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { ConfigError } from "./errors.js";
-import { type PiImConfig, parsePiImConfig } from "./schema.js";
+import { ConfigError } from "./errors.ts";
+import { type PiImConfig, parsePiImConfig } from "./schema.ts";
 
 /**
  * 读取并校验配置 JSON。缺失文件、语法错误、Schema 不匹配和重复 Bot ID

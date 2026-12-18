@@ -1,9 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ContractError } from "../../src/core/contracts/validation.js";
-import type { Gateway } from "../../src/core/gateway/gateway.js";
-import { inbound } from "./fixtures.js";
+import { ContractError } from "../../src/core/contracts/validation.ts";
+import type { Gateway } from "../../src/core/gateway/gateway.ts";
+import { inbound } from "./fixtures.ts";
 import {
   ADMIN_ID,
   createGateway,
@@ -13,7 +13,7 @@ import {
   GROUP_ID,
   REVIEW_BOT_ID,
   readEvidence,
-} from "./harness.js";
+} from "./harness.ts";
 
 let env: GatewayTestEnv;
 let gateway: Gateway;

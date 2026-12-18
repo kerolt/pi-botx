@@ -1,3 +1,3 @@
-export * from "./service.js";
-export * from "./systemctl.js";
-export * from "./unit.js";
+export * from "./service.ts";
+export * from "./systemctl.ts";
+export * from "./unit.ts";

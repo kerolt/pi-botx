@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { errorDetailOf } from "../../src/channel/feishu/adapter.js";
+import { errorDetailOf } from "../../src/channel/feishu/adapter.ts";
 import {
   FeishuTransportError,
   toFeishuTransportError,
   withTransportError,
-} from "../../src/channel/feishu/errors.js";
-import type { DeliveryTarget } from "../../src/core/contracts/index.js";
+} from "../../src/channel/feishu/errors.ts";
+import type { DeliveryTarget } from "../../src/core/contracts/index.ts";
 
 const APP_ID = "cli_fake_app_id_123";
 const APP_SECRET = "fake_app_secret_value_456";

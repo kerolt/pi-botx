@@ -1,6 +1,6 @@
-import { defaultChannelRegistry } from "../channels.js";
-import { type CliIo, printJson } from "../io.js";
-import { startAgentRuntime } from "../setup.js";
+import { defaultChannelRegistry } from "../channels.ts";
+import { type CliIo, printJson } from "../io.ts";
+import { startAgentRuntime } from "../setup.ts";
 
 export interface RunCommandOptions {
   agentDir?: string;

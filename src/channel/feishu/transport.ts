@@ -12,7 +12,7 @@ import {
   type SendResult,
 } from "@larksuiteoapi/node-sdk";
 
-import { FeishuTransportError, toFeishuTransportError, withTransportError } from "./errors.js";
+import { FeishuTransportError, toFeishuTransportError, withTransportError } from "./errors.ts";
 
 export interface FeishuStreamController {
   readonly messageId: string;

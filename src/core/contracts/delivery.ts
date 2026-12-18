@@ -1,8 +1,8 @@
 import { type Static, Type } from "typebox";
-import type { OutboundBlock } from "./blocks.js";
-import { IdentifierSchema, IsoTimestampSchema } from "./primitives.js";
-import { DeliveryTargetSchema } from "./target.js";
-import { createParser } from "./validation.js";
+import type { OutboundBlock } from "./blocks.ts";
+import { IdentifierSchema, IsoTimestampSchema } from "./primitives.ts";
+import { DeliveryTargetSchema } from "./target.ts";
+import { createParser } from "./validation.ts";
 
 const receiptBaseProperties = {
   id: IdentifierSchema,

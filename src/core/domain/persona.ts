@@ -1,6 +1,6 @@
 import { type Static, Type } from "typebox";
-import { IsoTimestampSchema, PersonaPresetIdSchema } from "../contracts/primitives.js";
-import { createParser } from "../contracts/validation.js";
+import { IsoTimestampSchema, PersonaPresetIdSchema } from "../contracts/primitives.ts";
+import { createParser } from "../contracts/validation.ts";
 
 /**
  * 人格文件 Frontmatter。文件位于 `dataDir/personas/*.md`，

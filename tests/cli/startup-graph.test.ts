@@ -10,10 +10,10 @@ const MAIN_PATH = new URL("../../src/cli/main.ts", import.meta.url);
  * 建立模块图的开销在毫秒级。
  */
 const LIGHT_MODULES = [
-  "../core/config/paths.js",
-  "../core/control/paths.js",
-  "./io.js",
-  "./manifest.js",
+  "../core/config/paths.ts",
+  "../core/control/paths.ts",
+  "./io.ts",
+  "./manifest.ts",
   "commander",
 ];
 

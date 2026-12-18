@@ -1,11 +1,11 @@
-import type { ChannelRuntimeStatus } from "../../core/channel/manager.js";
-import type { PiImPaths } from "../../core/config/paths.js";
-import type { ChannelProbeResult } from "../../core/contracts/channel.js";
-import type { BotDetail, BotSummary } from "../../core/control/types.js";
-import { CliError, controlRequest, isControlUnavailable } from "../client.js";
-import { printJson } from "../io.js";
-import { getBotFromDisk, listBotsFromDisk } from "../offline.js";
-import { type ControlCommandOptions, commandPanelSummary, printFields } from "./common.js";
+import type { ChannelRuntimeStatus } from "../../core/channel/manager.ts";
+import type { PiImPaths } from "../../core/config/paths.ts";
+import type { ChannelProbeResult } from "../../core/contracts/channel.ts";
+import type { BotDetail, BotSummary } from "../../core/control/types.ts";
+import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
+import { printJson } from "../io.ts";
+import { getBotFromDisk, listBotsFromDisk } from "../offline.ts";
+import { type ControlCommandOptions, commandPanelSummary, printFields } from "./common.ts";
 
 export interface BotListOptions extends ControlCommandOptions {
   paths: PiImPaths;

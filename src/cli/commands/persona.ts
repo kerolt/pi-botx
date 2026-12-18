@@ -1,9 +1,9 @@
-import type { PiImPaths } from "../../core/config/paths.js";
-import type { PersonaPreset, PersonaSummary } from "../../core/control/types.js";
-import { controlRequest, isControlUnavailable } from "../client.js";
-import { printJson } from "../io.js";
-import { getPersonaFromDisk, listPersonasFromDisk } from "../offline.js";
-import { type ControlCommandOptions, printFields } from "./common.js";
+import type { PiImPaths } from "../../core/config/paths.ts";
+import type { PersonaPreset, PersonaSummary } from "../../core/control/types.ts";
+import { controlRequest, isControlUnavailable } from "../client.ts";
+import { printJson } from "../io.ts";
+import { getPersonaFromDisk, listPersonasFromDisk } from "../offline.ts";
+import { type ControlCommandOptions, printFields } from "./common.ts";
 
 export interface PersonaListOptions extends ControlCommandOptions {
   paths: PiImPaths;

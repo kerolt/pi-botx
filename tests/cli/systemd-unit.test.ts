@@ -7,7 +7,7 @@ import {
   assertOwnedOrAbsent,
   assertUnitMatchesAgentDir,
   parseJournalJson,
-} from "../../src/cli/systemd/service.js";
+} from "../../src/cli/systemd/service.ts";
 import { classifyUnit, parseShowOutput } from "../../src/cli/systemd/systemctl.js";
 import {
   assertPrintable,
@@ -19,7 +19,7 @@ import {
   renderUnit,
   unitPaths,
   unitUsesAgentDirectory,
-} from "../../src/cli/systemd/unit.js";
+} from "../../src/cli/systemd/unit.ts";
 
 let root: string;
 

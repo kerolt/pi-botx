@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COMMAND_NAMES, COMMAND_SPECS } from "../../src/core/contracts/commands.js";
-import { COMMAND_ALIASES } from "../../src/core/gateway/commands.js";
+import { COMMAND_NAMES, COMMAND_SPECS } from "../../src/core/contracts/commands.ts";
+import { COMMAND_ALIASES } from "../../src/core/gateway/commands.ts";
 
 describe("命令清单", () => {
   it("规范名与清单顺序一致且无重复", () => {

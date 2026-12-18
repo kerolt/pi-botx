@@ -1,15 +1,15 @@
-import type { CredentialsFile } from "../core/config/credentials.js";
-import type { PiImPaths } from "../core/config/paths.js";
-import { readPiImConfigOrDefault } from "../core/config/store.js";
+import type { CredentialsFile } from "../core/config/credentials.ts";
+import type { PiImPaths } from "../core/config/paths.ts";
+import { readPiImConfigOrDefault } from "../core/config/store.ts";
 import type {
   BotDetail,
   BotSummary,
   PersonaPreset,
   PersonaSummary,
-} from "../core/control/types.js";
-import type { Bot } from "../core/domain/bot.js";
-import { loadPersonas } from "../core/persona/loader.js";
-import { readCredentialsOrEmpty } from "./management.js";
+} from "../core/control/types.ts";
+import type { Bot } from "../core/domain/bot.ts";
+import { loadPersonas } from "../core/persona/loader.ts";
+import { readCredentialsOrEmpty } from "./management.ts";
 
 /**
  * 离线读取持久配置。控制服务未运行时，

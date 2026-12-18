@@ -1,7 +1,7 @@
-import type { DeliveryTarget } from "../contracts/target.js";
-import type { Bot } from "../domain/bot.js";
-import type { SessionBinding } from "../state/types.js";
-import { ControlError } from "./errors.js";
+import type { DeliveryTarget } from "../contracts/target.ts";
+import type { Bot } from "../domain/bot.ts";
+import type { SessionBinding } from "../state/types.ts";
+import { ControlError } from "./errors.ts";
 
 export interface TargetRequest {
   botId: string;

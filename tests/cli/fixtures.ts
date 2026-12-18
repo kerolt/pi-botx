@@ -1,7 +1,7 @@
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type PiImPaths, resolvePiImPaths } from "../../src/core/config/paths.js";
+import { type PiImPaths, resolvePiImPaths } from "../../src/core/config/paths.ts";
 
 export interface CliFixture {
   root: string;

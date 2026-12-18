@@ -1,5 +1,5 @@
 import type { SQLOutputValue } from "node:sqlite";
-import { StateError } from "./errors.js";
+import { StateError } from "./errors.ts";
 import {
   type InboundEventRecord,
   isTurnState,
@@ -15,7 +15,7 @@ import {
   type ScheduledJobRun,
   type SessionBinding,
   type Turn,
-} from "./types.js";
+} from "./types.ts";
 
 export type Row = Record<string, SQLOutputValue>;
 

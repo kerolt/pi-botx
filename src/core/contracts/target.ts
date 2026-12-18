@@ -1,6 +1,6 @@
 import { type Static, Type } from "typebox";
-import { BotIdSchema, ChannelIdSchema, IdentifierSchema } from "./primitives.js";
-import { createParser } from "./validation.js";
+import { BotIdSchema, ChannelIdSchema, IdentifierSchema } from "./primitives.ts";
+import { createParser } from "./validation.ts";
 
 /**
  * 主动投递目标。字段与架构中的会话路由键一致：

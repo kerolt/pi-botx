@@ -1,3 +1,3 @@
-export * from "./adapter.js";
-export * from "./factory.js";
-export * from "./transport.js";
+export * from "./adapter.ts";
+export * from "./factory.ts";
+export * from "./transport.ts";

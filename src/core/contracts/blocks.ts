@@ -1,6 +1,6 @@
 import { type Static, Type } from "typebox";
-import { InteractionBlockSchema } from "./interaction.js";
-import { IdentifierSchema } from "./primitives.js";
+import { InteractionBlockSchema } from "./interaction.ts";
+import { IdentifierSchema } from "./primitives.ts";
 
 /** 进程本地文件来源，入站媒体必须使用这种方式。 */
 export const LocalPathSourceSchema = Type.Object(

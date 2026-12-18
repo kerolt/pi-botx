@@ -8,9 +8,9 @@ import {
   type InboundMessage,
   type OutboundMessage,
   parseInboundMessage,
-} from "../../src/core/contracts/index.js";
-import type { Bot, BusyStrategy } from "../../src/core/domain/index.js";
-import { inboundMessage } from "../fixtures.js";
+} from "../../src/core/contracts/index.ts";
+import type { Bot, BusyStrategy } from "../../src/core/domain/index.ts";
+import { inboundMessage } from "../fixtures.ts";
 
 describe("契约类型", () => {
   it("投递回执只包含三种状态", () => {

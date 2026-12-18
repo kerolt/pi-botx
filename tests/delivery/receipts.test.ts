@@ -2,10 +2,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deliveryTargetKey } from "../../src/core/contracts/target.js";
-import { StateError } from "../../src/core/state/errors.js";
-import { StateStore } from "../../src/core/state/store.js";
-import { inbound } from "../gateway/fixtures.js";
+import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { StateError } from "../../src/core/state/errors.ts";
+import { StateStore } from "../../src/core/state/store.ts";
+import { inbound } from "../gateway/fixtures.ts";
 
 let root: string;
 let state: StateStore;

@@ -1,4 +1,4 @@
-import type { Bot } from "../../src/core/domain/bot.js";
+import type { Bot } from "../../src/core/domain/bot.ts";
 
 export const botConfig: Bot = {
   id: "support-bot",

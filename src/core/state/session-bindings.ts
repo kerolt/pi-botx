@@ -1,8 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import { type Row, toSessionBinding } from "./rows.js";
-import { nowIso } from "./time.js";
-import type { SessionBinding, SessionBindingInput } from "./types.js";
+import { StateError } from "./errors.ts";
+import { type Row, toSessionBinding } from "./rows.ts";
+import { nowIso } from "./time.ts";
+import type { SessionBinding, SessionBindingInput } from "./types.ts";
 
 const COLUMNS =
   "target_key, bot_id, channel, tenant_or_domain, chat_id, thread_id, session_file, persona_id, persona_snapshot, persona_definition, created_at, updated_at";

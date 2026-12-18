@@ -5,15 +5,15 @@ import {
   type DeliveryReceipt,
   type OutboundMessage,
   type StreamDeliveryOptions,
-} from "../contracts/index.js";
-import { type InboundMessage, parseInboundMessage } from "../contracts/message.js";
-import { deliveryTargetKey } from "../contracts/target.js";
-import { cardToText } from "../gateway/cards.js";
-import type { GatewayEvent, TurnTerminalState } from "../gateway/events.js";
-import type { Gateway } from "../gateway/gateway.js";
-import type { StateStore } from "../state/store.js";
-import { interactionDeliveryOf } from "./interaction.js";
-import { StreamCommandQueue } from "./stream-queue.js";
+} from "../contracts/index.ts";
+import { type InboundMessage, parseInboundMessage } from "../contracts/message.ts";
+import { deliveryTargetKey } from "../contracts/target.ts";
+import { cardToText } from "../gateway/cards.ts";
+import type { GatewayEvent, TurnTerminalState } from "../gateway/events.ts";
+import type { Gateway } from "../gateway/gateway.ts";
+import type { StateStore } from "../state/store.ts";
+import { interactionDeliveryOf } from "./interaction.ts";
+import { StreamCommandQueue } from "./stream-queue.ts";
 
 export interface DeliveryServiceOptions {
   state: StateStore;

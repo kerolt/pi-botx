@@ -3,8 +3,8 @@ import {
   parseInteractionAnswer,
   parseInteractionRequest,
   parseInteractionResponse,
-} from "../../src/core/contracts/interaction.js";
-import { target } from "../fixtures.js";
+} from "../../src/core/contracts/interaction.ts";
+import { target } from "../fixtures.ts";
 
 const request = {
   kind: "interaction",

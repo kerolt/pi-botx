@@ -1,22 +1,22 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createFeishuChannelFactory } from "../../src/channel/feishu/factory.js";
-import { CliError, controlRequest } from "../../src/cli/client.js";
+import { createFeishuChannelFactory } from "../../src/channel/feishu/factory.ts";
+import { CliError, controlRequest } from "../../src/cli/client.ts";
 import {
   botConnectCommand,
   botDisconnectCommand,
   botTestCommand,
-} from "../../src/cli/commands/bot.js";
-import type { CliIo } from "../../src/cli/io.js";
-import { runCli } from "../../src/cli/main.js";
-import type { AgentRuntime } from "../../src/cli/setup.js";
-import { startAgentRuntime } from "../../src/cli/setup.js";
-import type { ChannelRuntimeStatus } from "../../src/core/channel/manager.js";
-import { type PiImConfig, parsePiImConfig } from "../../src/core/config/schema.js";
-import type { ChannelProbeResult } from "../../src/core/contracts/channel.js";
-import type { ChannelAdapterFactory } from "../../src/core/contracts/index.js";
-import { type CliFixture, createCliFixture } from "../cli/fixtures.js";
+} from "../../src/cli/commands/bot.ts";
+import type { CliIo } from "../../src/cli/io.ts";
+import { runCli } from "../../src/cli/main.ts";
+import type { AgentRuntime } from "../../src/cli/setup.ts";
+import { startAgentRuntime } from "../../src/cli/setup.ts";
+import type { ChannelRuntimeStatus } from "../../src/core/channel/manager.ts";
+import { type PiImConfig, parsePiImConfig } from "../../src/core/config/schema.ts";
+import type { ChannelProbeResult } from "../../src/core/contracts/channel.ts";
+import type { ChannelAdapterFactory } from "../../src/core/contracts/index.ts";
+import { type CliFixture, createCliFixture } from "../cli/fixtures.ts";
 
 const appId = process.env.PI_IM_FEISHU_APP_ID;
 const appSecret = process.env.PI_IM_FEISHU_APP_SECRET;

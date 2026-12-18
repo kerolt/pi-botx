@@ -1,8 +1,8 @@
 import { join } from "node:path";
-import { createFeishuChannelFactory } from "../channel/feishu/factory.js";
-import { feishuOnboarding } from "../channel/feishu/onboarding.js";
-import type { PiImPaths } from "../core/config/paths.js";
-import type { ChannelAdapterFactory, ChannelOnboarding } from "../core/contracts/index.js";
+import { createFeishuChannelFactory } from "../channel/feishu/factory.ts";
+import { feishuOnboarding } from "../channel/feishu/onboarding.ts";
+import type { PiImPaths } from "../core/config/paths.ts";
+import type { ChannelAdapterFactory, ChannelOnboarding } from "../core/contracts/index.ts";
 
 interface ChannelRegistration {
   onboarding: ChannelOnboarding;

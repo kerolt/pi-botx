@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { readPackageVersion } from "../../src/cli/commands/upgrade.js";
-import { readManifest } from "../../src/cli/manifest.js";
+import { readPackageVersion } from "../../src/cli/commands/upgrade.ts";
+import { readManifest } from "../../src/cli/manifest.ts";
 
 interface PackageJson {
   name: string;

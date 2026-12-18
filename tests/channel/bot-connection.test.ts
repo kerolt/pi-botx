@@ -2,12 +2,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FeishuChannelAdapter } from "../../src/channel/feishu/adapter.js";
-import { createFeishuChannelFactory } from "../../src/channel/feishu/factory.js";
-import { ChannelManager } from "../../src/core/channel/manager.js";
-import type { ChannelAdapterFactory } from "../../src/core/contracts/index.js";
-import type { Bot } from "../../src/core/domain/bot.js";
-import { botFor } from "../gateway/harness.js";
+import { FeishuChannelAdapter } from "../../src/channel/feishu/adapter.ts";
+import { createFeishuChannelFactory } from "../../src/channel/feishu/factory.ts";
+import { ChannelManager } from "../../src/core/channel/manager.ts";
+import type { ChannelAdapterFactory } from "../../src/core/contracts/index.ts";
+import type { Bot } from "../../src/core/domain/bot.ts";
+import { botFor } from "../gateway/harness.ts";
 
 const appId = process.env.PI_IM_FEISHU_APP_ID;
 const appSecret = process.env.PI_IM_FEISHU_APP_SECRET;

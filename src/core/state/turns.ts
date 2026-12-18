@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
-import { StateError } from "./errors.js";
-import { type Row, readString, toTurn } from "./rows.js";
-import { nowIso } from "./time.js";
+import { StateError } from "./errors.ts";
+import { type Row, readString, toTurn } from "./rows.ts";
+import { nowIso } from "./time.ts";
 import {
   assertTurnTransition,
   type EnqueueTurnInput,
@@ -11,7 +11,7 @@ import {
   type TurnResolutionAction,
   type TurnState,
   type TurnUpdateOptions,
-} from "./types.js";
+} from "./types.ts";
 
 const COLUMNS =
   "id, bot_id, event_id, target_key, state, created_at, updated_at, started_at, finished_at, error, payload_json";

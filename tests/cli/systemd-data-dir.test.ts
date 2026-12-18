@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { CliIo } from "../../src/cli/io.js";
-import { serviceInstall, serviceUninstall } from "../../src/cli/systemd/service.js";
-import { resolvePiImPaths } from "../../src/core/config/paths.js";
+import type { CliIo } from "../../src/cli/io.ts";
+import { serviceInstall, serviceUninstall } from "../../src/cli/systemd/service.ts";
+import { resolvePiImPaths } from "../../src/core/config/paths.ts";
 
 const io: CliIo = {
   stdout: () => undefined,

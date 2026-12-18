@@ -6,11 +6,11 @@ import {
   type UpgradeReport,
   upgradeCommand,
   upgradeResultLines,
-} from "../../src/cli/commands/upgrade.js";
-import type { CliIo } from "../../src/cli/io.js";
-import { resolvePiImPaths } from "../../src/core/config/paths.js";
-import { botConfig } from "../config/fixtures.js";
-import { createTempDir, removeTempDir } from "../config/temp.js";
+} from "../../src/cli/commands/upgrade.ts";
+import type { CliIo } from "../../src/cli/io.ts";
+import { resolvePiImPaths } from "../../src/core/config/paths.ts";
+import { botConfig } from "../config/fixtures.ts";
+import { createTempDir, removeTempDir } from "../config/temp.ts";
 
 let directory: string;
 let agentDir: string;
