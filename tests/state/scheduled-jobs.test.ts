@@ -46,12 +46,20 @@ describe("迁移 7", () => {
 
     legacy.exec("DROP TABLE scheduled_job_runs");
     legacy.exec("DROP TABLE scheduled_jobs");
+    legacy.exec("DROP TABLE chat_workspaces");
+    legacy.exec(`
+      CREATE TABLE target_workspaces (
+        target_key TEXT PRIMARY KEY,
+        workspace TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT
+    `);
     legacy.exec("DELETE FROM schema_migrations WHERE version >= 7");
     legacy.close();
 
     store = StateStore.open({ path: temp.path });
 
-    expect(store.schemaVersion()).toBe(8);
+    expect(store.schemaVersion()).toBe(9);
     expect(store.scheduledJobs.list()).toEqual([]);
     expect(store.scheduledJobRuns.listByJob("missing")).toEqual([]);
   });
@@ -65,8 +73,8 @@ describe("迁移 7", () => {
     raw.close();
     store = StateStore.open({ path: temp.path });
 
-    expect(version).toBe(8);
-    expect(store.schemaVersion()).toBe(8);
+    expect(version).toBe(9);
+    expect(store.schemaVersion()).toBe(9);
   });
 });
 

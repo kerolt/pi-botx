@@ -7,7 +7,7 @@ import type { CliIo } from "../../src/cli/io.ts";
 import type { AgentRuntime } from "../../src/cli/setup.ts";
 import { startAgentRuntime } from "../../src/cli/setup.ts";
 import { loadPiImConfig } from "../../src/core/config/loader.ts";
-import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { chatKeyOfTargetKey, deliveryTargetKey } from "../../src/core/contracts/target.ts";
 import type { SessionBindingSummary } from "../../src/core/gateway/session-binding.ts";
 import { loadPersonas } from "../../src/core/persona/loader.ts";
 import { PiRuntime } from "../../src/core/runtime/runtime.ts";
@@ -226,13 +226,14 @@ describe("session unbind", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("解绑同时删除工作区覆盖", async () => {
+  it("解绑保留聊天级工作区记录", async () => {
     const sessionFile = await newSessionFile("manual-unbind-workspace");
     const summary = await bind("oc_unbind_workspace", sessionFile);
     const override = join(fixture.root, "unbind-workspace");
+    const chatKey = chatKeyOfTargetKey(summary.targetKey);
 
     await mkdir(override, { recursive: true });
-    runtime.state.workspaces.upsert(summary.targetKey, override);
+    runtime.state.workspaces.upsert(chatKey, override);
 
     const removed = await post<SessionBindingSummary>("/v1/sessions/unbind", {
       botId: "support-bot",
@@ -240,9 +241,8 @@ describe("session unbind", () => {
       tenantOrDomain: TENANT,
     });
 
-    // 摘要里的工作区是解绑前的生效值。
     expect(removed.workspace).toBe(override);
-    expect(runtime.state.workspaces.findByTargetKey(summary.targetKey)).toBeUndefined();
+    expect(runtime.state.workspaces.findByChatKey(chatKey)?.workspace).toBe(override);
   });
 
   it("绑定摘要带上生效工作区与 Bot 默认值", async () => {

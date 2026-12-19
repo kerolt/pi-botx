@@ -26,6 +26,7 @@ import {
 } from "../core/runtime/extension-selection.ts";
 import { PiRuntime } from "../core/runtime/runtime.ts";
 import { StateStore } from "../core/state/store.ts";
+import { defaultChannelToolkits } from "./channels.ts";
 
 export type ChannelRegistryFactory = (
   paths: PiImPaths,
@@ -98,6 +99,7 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
       paths,
       jobAdapterFor: (botId) => channelManager?.adapterFor(botId),
       adapterFor: (botId) => channelManager?.adapterFor(botId),
+      channelToolkits: defaultChannelToolkits(),
     });
     // 先允许持久接收（恢复 running → unknown），暂不调度。
     gateway.start({ schedule: false });

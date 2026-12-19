@@ -26,6 +26,6 @@ describe("命令清单", () => {
       (spec) => spec.name,
     );
 
-    expect(adminOnly).toEqual(["/preset", "/model", "/workspace", "/job", "/streaming"]);
+    expect(adminOnly).toEqual(["/preset", "/model", "/workspace", "/init", "/job", "/streaming"]);
   });
 });

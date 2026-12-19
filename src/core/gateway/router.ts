@@ -1,6 +1,9 @@
+import { stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
+import { isMissingPath } from "../config/store.ts";
 import type { InboundMessage } from "../contracts/message.ts";
-import { deliveryTargetKey } from "../contracts/target.ts";
+import { type DeliveryTarget, deliveryChatKey, deliveryTargetKey } from "../contracts/target.ts";
 import type { Bot } from "../domain/bot.ts";
 import { type PersonaPreset, parsePersonaPreset } from "../domain/persona.ts";
 import type { PiRuntime } from "../runtime/runtime.ts";
@@ -14,8 +17,19 @@ export interface SessionRouterOptions {
   state: StateStore;
   /** 解析回调：每次新建会话都读取最新的人格集合。 */
   personas: () => ReadonlyMap<string, PersonaPreset>;
-  /** 聊天会话的额外工具，按目标键创建。任务会话不注册这些工具。 */
-  customTools?: (targetKey: string) => ToolDefinition[];
+  /** 聊天会话的额外工具，按 Bot 与目标键创建。任务会话不注册这些工具。 */
+  customTools?: (bot: Bot, targetKey: string) => ToolDefinition[];
+}
+
+interface AgentsFileState {
+  exists: boolean;
+  mtimeMs: number;
+  size: number;
+}
+
+interface OpenConditions {
+  cwd: string;
+  agents: AgentsFileState;
 }
 
 /**
@@ -26,9 +40,10 @@ export class SessionRouter {
   readonly #runtime: PiRuntime;
   readonly #state: StateStore;
   readonly #personas: () => ReadonlyMap<string, PersonaPreset>;
-  readonly #customTools: ((targetKey: string) => ToolDefinition[]) | undefined;
+  readonly #customTools: ((bot: Bot, targetKey: string) => ToolDefinition[]) | undefined;
   readonly #pending = new Map<string, Promise<SessionHandle>>();
   readonly #handles = new Map<string, SessionHandle>();
+  readonly #conditions = new Map<string, OpenConditions>();
 
   constructor(options: SessionRouterOptions) {
     this.#runtime = options.runtime;
@@ -47,7 +62,17 @@ export class SessionRouter {
     const handle = this.#handles.get(targetKey);
 
     if (handle !== undefined) {
-      return handle;
+      const conditions = await this.#conditionsFor(bot, message.target);
+      const recorded = this.#conditions.get(targetKey);
+
+      if (recorded !== undefined && sameConditions(recorded, conditions)) {
+        return handle;
+      }
+
+      // 工作区或 AGENTS.md 已变化，释放旧句柄并按同一会话文件重新打开。
+      handle.dispose();
+      this.#handles.delete(targetKey);
+      this.#conditions.delete(targetKey);
     }
 
     const pending = this.#pending.get(targetKey);
@@ -74,6 +99,7 @@ export class SessionRouter {
 
     this.#handles.clear();
     this.#pending.clear();
+    this.#conditions.clear();
   }
 
   /**
@@ -87,6 +113,7 @@ export class SessionRouter {
     if (handle !== undefined) {
       handle.dispose();
       this.#handles.delete(targetKey);
+      this.#conditions.delete(targetKey);
     }
 
     this.#state.bindings.delete(targetKey);
@@ -107,6 +134,7 @@ export class SessionRouter {
 
     handle.dispose();
     this.#handles.delete(targetKey);
+    this.#conditions.delete(targetKey);
 
     return true;
   }
@@ -115,21 +143,34 @@ export class SessionRouter {
     const binding = this.#state.bindings.findByTargetKey(targetKey);
     const persona =
       binding === undefined ? this.#requirePersona(bot.personaId) : personaFromBinding(binding);
+    const conditions = await this.#conditionsFor(bot, message.target);
 
     const handle = await this.#runtime.openSession({
       bot,
       targetKey,
       persona,
       ...(binding === undefined ? {} : { sessionFile: binding.sessionFile }),
-      cwd: this.#state.workspaces.findByTargetKey(targetKey)?.workspace ?? bot.workspace,
-      ...(this.#customTools === undefined ? {} : { customTools: this.#customTools(targetKey) }),
+      cwd: conditions.cwd,
+      ...(this.#customTools === undefined
+        ? {}
+        : { customTools: this.#customTools(bot, targetKey) }),
     });
 
     if (binding === undefined) {
       this.#saveBinding(bot, message, targetKey, persona, handle);
     }
 
+    this.#conditions.set(targetKey, conditions);
+
     return handle;
+  }
+
+  async #conditionsFor(bot: Bot, target: DeliveryTarget): Promise<OpenConditions> {
+    const chatKey = deliveryChatKey(target);
+    const workspace = this.#state.workspaces.findByChatKey(chatKey)?.workspace ?? bot.workspace;
+    const cwd = resolve(workspace);
+
+    return { cwd, agents: await readAgentsFileState(cwd) };
   }
 
   #saveBinding(
@@ -168,6 +209,29 @@ export class SessionRouter {
     }
 
     return persona;
+  }
+}
+
+function sameConditions(first: OpenConditions, second: OpenConditions): boolean {
+  return (
+    first.cwd === second.cwd &&
+    first.agents.exists === second.agents.exists &&
+    first.agents.mtimeMs === second.agents.mtimeMs &&
+    first.agents.size === second.agents.size
+  );
+}
+
+async function readAgentsFileState(cwd: string): Promise<AgentsFileState> {
+  try {
+    const stats = await stat(join(cwd, "AGENTS.md"));
+
+    return { exists: true, mtimeMs: stats.mtimeMs, size: stats.size };
+  } catch (error) {
+    if (isMissingPath(error)) {
+      return { exists: false, mtimeMs: 0, size: 0 };
+    }
+
+    throw error;
   }
 }
 

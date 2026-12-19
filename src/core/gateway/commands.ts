@@ -1,4 +1,5 @@
-import { stat } from "node:fs/promises";
+import { open, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { resolveWorkspacePath } from "../config/paths.ts";
 import type { PiImConfig } from "../config/schema.ts";
 import { isMissingPath } from "../config/store.ts";
@@ -10,7 +11,7 @@ import {
   type CommandSpec,
 } from "../contracts/commands.ts";
 import type { InboundMessage } from "../contracts/message.ts";
-import { deliveryTargetKey } from "../contracts/target.ts";
+import { deliveryChatKey, deliveryTargetKey } from "../contracts/target.ts";
 import type { Bot, ModelRef } from "../domain/bot.ts";
 import type { PersonaPreset } from "../domain/persona.ts";
 import { JobError } from "../jobs/schedule.ts";
@@ -28,7 +29,7 @@ export const COMMAND_ALIASES = { "/persona": "/preset" } as const;
 export type CommandAlias = keyof typeof COMMAND_ALIASES;
 
 /** 必须立即执行、不能排在运行中回合之后的命令。 */
-const IMMEDIATE_COMMANDS: readonly CommandName[] = ["/stop", "/steer", "/workspace"];
+const IMMEDIATE_COMMANDS: readonly CommandName[] = ["/stop", "/steer", "/workspace", "/init"];
 
 export interface CommandServices {
   state: StateStore;
@@ -57,8 +58,9 @@ export interface CommandServices {
    * 已投入的回合沿用原有发送方式。
    */
   switchStreaming: (botId: string, streaming: boolean) => Promise<Bot>;
-  deleteWorkspace: (targetKey: string) => void;
-  setWorkspace: (targetKey: string, workspace: string) => Promise<void>;
+  /** 删除聊天级工作区记录，表示该聊天的工作区使用 Bot 默认值。 */
+  deleteWorkspace: (chatKey: string) => void;
+  setWorkspace: (chatKey: string, workspace: string) => Promise<void>;
 }
 /** 模型目录快照，全部为 `provider/id` 形式的真实模型定义。 */
 export interface ModelCatalog {
@@ -148,6 +150,8 @@ export async function executeCommand(
       return streamingCard(services, bot, message);
     case "/workspace":
       return workspaceCard(services, bot, message, targetKey);
+    case "/init":
+      return initCard(services, bot, message, targetKey);
     case "/history":
       return historyCard(services, bot, message, targetKey);
     case "/job":
@@ -174,7 +178,7 @@ function statusCard(services: CommandServices, bot: Bot, message: InboundMessage
   const targetKey = deliveryTargetKey(message.target);
   const handle = services.router.getHandle(targetKey);
   const binding = services.state.bindings.findByTargetKey(targetKey);
-  const workspace = services.state.workspaces.findByTargetKey(targetKey);
+  const workspace = services.state.workspaces.findByChatKey(deliveryChatKey(message.target));
 
   return commandCard({
     title: "运行状态",
@@ -192,6 +196,7 @@ function statusCard(services: CommandServices, bot: Bot, message: InboundMessage
       },
       { label: "上下文窗口", value: formatContextUsage(handle?.contextUsage) },
       { label: "工作区", value: workspace?.workspace ?? bot.workspace },
+      { label: "来源", value: workspace === undefined ? "Bot 默认" : "聊天工作区" },
     ],
     footer: "发送 /help 查看全部命令",
   });
@@ -218,7 +223,6 @@ function newSessionCard(services: CommandServices, targetKey: string): CardBlock
     });
   }
 
-  services.deleteWorkspace(targetKey);
   const dropped = services.router.drop(targetKey);
 
   return dropped
@@ -227,13 +231,15 @@ function newSessionCard(services: CommandServices, targetKey: string): CardBlock
         sections: [
           {
             markdown:
-              "已解除当前会话绑定并释放缓存，旧会话文件保留。下一条消息将使用默认人格新建会话。",
+              "已解除当前会话绑定并释放缓存，旧会话文件保留。下一条消息将使用默认人格新建会话，工作区保持不变。",
           },
         ],
       })
     : commandCard({
         title: "新建会话",
-        sections: [{ markdown: "当前没有已绑定的会话，下一条消息会直接新建会话。" }],
+        sections: [
+          { markdown: "当前没有已绑定的会话，下一条消息会直接新建会话，工作区保持不变。" },
+        ],
       });
 }
 
@@ -728,14 +734,15 @@ async function workspaceCard(
   targetKey: string,
 ): Promise<CardBlock> {
   const argument = commandArgs(message);
-  const override = services.state.workspaces.findByTargetKey(targetKey);
+  const chatKey = deliveryChatKey(message.target);
+  const override = services.state.workspaces.findByChatKey(chatKey);
 
   if (argument === "") {
     return commandCard({
       title: "工作区",
       fields: [
         { label: "当前工作区", value: override?.workspace ?? bot.workspace },
-        { label: "来源", value: override === undefined ? "Bot 默认" : "聊天覆盖" },
+        { label: "来源", value: override === undefined ? "Bot 默认" : "聊天工作区" },
         { label: "Bot 默认工作区", value: bot.workspace },
       ],
       footer: WORKSPACE_USAGE,
@@ -754,7 +761,8 @@ async function workspaceCard(
   if (argument === "default") {
     if (busy !== undefined) return busy;
 
-    services.deleteWorkspace(targetKey);
+    // 设置为 Bot 默认工作区，通过删除聊天级记录表示该设置。
+    services.deleteWorkspace(chatKey);
     services.router.evict(targetKey);
 
     return successCard({
@@ -789,7 +797,7 @@ async function workspaceCard(
 
   if (busy !== undefined) return busy;
 
-  await services.setWorkspace(targetKey, workspace);
+  await services.setWorkspace(chatKey, workspace);
   services.router.evict(targetKey);
 
   return successCard({
@@ -799,6 +807,89 @@ async function workspaceCard(
       { markdown: "下一条消息将按新工作区打开当前会话文件。" },
     ],
   });
+}
+
+const INIT_USAGE = "用法：/init <工作区描述>";
+
+/** 生成工作区 AGENTS.md，文件已存在时不追加也不覆盖。 */
+async function initCard(
+  services: CommandServices,
+  bot: Bot,
+  message: InboundMessage,
+  targetKey: string,
+): Promise<CardBlock> {
+  const description = commandArgs(message);
+
+  if (description === "") {
+    return commandCard({
+      title: "初始化工作区",
+      sections: [{ markdown: INIT_USAGE }],
+    });
+  }
+
+  if (!bot.access.admins.includes(message.sender.id)) {
+    return warningCard({
+      title: "初始化工作区",
+      sections: [{ markdown: "只有管理员可以生成 AGENTS.md。" }],
+    });
+  }
+
+  const busy = busyCard(services, targetKey);
+  if (busy !== undefined) {
+    return busy;
+  }
+
+  const chatKey = deliveryChatKey(message.target);
+  const workspace = services.state.workspaces.findByChatKey(chatKey)?.workspace ?? bot.workspace;
+  const directory = await isDirectory(workspace);
+
+  if (!directory) {
+    return warningCard({
+      title: "初始化工作区",
+      sections: [{ markdown: `工作区必须是已存在的目录：${workspace}` }],
+    });
+  }
+
+  const filePath = join(workspace, "AGENTS.md");
+  let file: Awaited<ReturnType<typeof open>>;
+
+  try {
+    file = await open(filePath, "wx");
+  } catch (error) {
+    if (isExistingFile(error)) {
+      return warningCard({
+        title: "初始化工作区",
+        sections: [{ markdown: `AGENTS.md 文件已存在，未做修改：${filePath}` }],
+      });
+    }
+
+    throw error;
+  }
+
+  try {
+    await file.writeFile(renderAgentsFile(description), "utf8");
+  } finally {
+    await file.close();
+  }
+
+  services.router.evict(targetKey);
+
+  return successCard({
+    title: "初始化工作区",
+    sections: [
+      { markdown: `已生成工作区文件：${filePath}。` },
+      { markdown: "下一条消息将按新的 AGENTS.md 重新打开当前会话文件。" },
+    ],
+  });
+}
+
+/** 生成 AGENTS.md 内容：一级标题与管理员提供的描述。 */
+export function renderAgentsFile(description: string): string {
+  return `# AGENTS.md\n\n${description}\n`;
+}
+
+function isExistingFile(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST";
 }
 
 /** 会话忙碌或队列非空时返回拒绝卡片。 */

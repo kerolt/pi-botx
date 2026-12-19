@@ -233,6 +233,27 @@ export const MIGRATIONS: readonly Migration[] = [
       `,
     ],
   },
+  {
+    version: 9,
+    name: "chat_workspaces",
+    statements: [
+      `
+        CREATE TABLE chat_workspaces (
+          chat_key TEXT PRIMARY KEY,
+          workspace TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT
+      `,
+      `
+        INSERT INTO chat_workspaces (chat_key, workspace, updated_at)
+          SELECT target_key, workspace, updated_at FROM target_workspaces
+          WHERE substr(target_key, -1) = char(1)
+      `,
+      `
+        DROP TABLE target_workspaces
+      `,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce(

@@ -237,7 +237,11 @@ CLI 通过 Unix Domain Socket 发送 HTTP/JSON 请求。Socket 只允许当前�
 
 ## 工作区与运行期接入
 
-工作区覆盖保存在 SQLite 的 `target_workspaces` 表中。Bot 默认工作区来自 `PI_IM_WORKSPACE` 或 `$HOME/.pi/im`。`/workspace <绝对路径或 ~/路径>` 只允许管理员执行，`/workspace default` 清除覆盖，`/new` 和 `session unbind` 同时清除会话覆盖。
+聊天工作区保存在 SQLite 的 `chat_workspaces` 表中，迁移版本 9 从旧 `target_workspaces` 表复制无话题段的记录并删除旧表。工作区按聊天级键保存，同一群的所有话题共享同一个工作区设置，私聊沿用原有目标键。Bot 默认工作区来自 `PI_IM_WORKSPACE` 或 `$HOME/.pi/im`。`/workspace <绝对路径或 ~/路径>` 只允许管理员执行，`/workspace default` 将当前聊天的工作区设置为 Bot 默认工作区，生效路径为 `bot.workspace`，数据库通过删除该聊天的聊天级记录表示该设置；`/new` 与 `session unbind` 保留聊天级工作区设置。
+
+`/init <描述>` 只允许管理员执行，在当前聊天工作区以独占方式创建 `AGENTS.md`，文件已存在时返回提示且不修改。`SessionRouter` 为每个打开的会话记录 cwd 与工作区根目录 `AGENTS.md` 的存在状态、`mtimeMs` 与 `size`；工作区切换、`/init` 写入或外部编辑 `AGENTS.md` 后，下一个回合会在同一条会话文件上重新打开新条件，祖先目录中的文件不参与检查。
+
+渠道通过 `ChannelToolkit` 向核心注册自己的工具集合，`Gateway` 按 `bot.channel` 查表并把渠道工具与核心 `job` 工具并列注入会话。飞书渠道提供 `topic_history` 工具，按需检索同 Bot 同群其他话题的会话分支文本，支持关键字过滤、条数限制与字符上限；单个会话文件读取失败只在该话题组内提示。跨话题检索按需调用，信息不常驻系统提示。
 
 `POST /v1/reload` 由控制服务按顺序读取新配置，加入新人格与新 Bot，用配置文件中的定义替换已加入的 Bot，并在渠道定义或凭据变化时断开后重连。扫码 onboarding 完成后，CLI 会调用这个接口。
 

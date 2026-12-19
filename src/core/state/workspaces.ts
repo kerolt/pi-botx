@@ -2,8 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { StateError } from "./errors.ts";
 import { nowIso } from "./time.ts";
 
-export interface TargetWorkspace {
-  targetKey: string;
+export interface ChatWorkspace {
+  chatKey: string;
   workspace: string;
   updatedAt: string;
 }
@@ -15,50 +15,44 @@ export class WorkspaceRepository {
     this.#db = db;
   }
 
-  findByTargetKey(targetKey: string): TargetWorkspace | undefined {
+  findByChatKey(chatKey: string): ChatWorkspace | undefined {
     const row = this.#db
-      .prepare(
-        "SELECT target_key, workspace, updated_at FROM target_workspaces WHERE target_key = ?",
-      )
-      .get(targetKey);
+      .prepare("SELECT chat_key, workspace, updated_at FROM chat_workspaces WHERE chat_key = ?")
+      .get(chatKey);
     return row === undefined ? undefined : this.#row(row);
   }
 
-  upsert(targetKey: string, workspace: string): TargetWorkspace {
+  upsert(chatKey: string, workspace: string): ChatWorkspace {
     const updatedAt = nowIso();
     this.#db
       .prepare(`
-      INSERT INTO target_workspaces (target_key, workspace, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT (target_key) DO UPDATE SET workspace = excluded.workspace, updated_at = excluded.updated_at
+      INSERT INTO chat_workspaces (chat_key, workspace, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT (chat_key) DO UPDATE SET workspace = excluded.workspace, updated_at = excluded.updated_at
     `)
-      .run(targetKey, workspace, updatedAt);
-    return this.findByTargetKey(targetKey) as TargetWorkspace;
+      .run(chatKey, workspace, updatedAt);
+    return this.findByChatKey(chatKey) as ChatWorkspace;
   }
 
-  delete(targetKey: string): boolean {
-    const result = this.#db
-      .prepare("DELETE FROM target_workspaces WHERE target_key = ?")
-      .run(targetKey);
+  delete(chatKey: string): boolean {
+    const result = this.#db.prepare("DELETE FROM chat_workspaces WHERE chat_key = ?").run(chatKey);
     return Number(result.changes) > 0;
   }
 
-  list(): TargetWorkspace[] {
+  list(): ChatWorkspace[] {
     return this.#db
-      .prepare(
-        "SELECT target_key, workspace, updated_at FROM target_workspaces ORDER BY target_key",
-      )
+      .prepare("SELECT chat_key, workspace, updated_at FROM chat_workspaces ORDER BY chat_key")
       .all()
       .map((row) => this.#row(row));
   }
 
-  #row(row: Record<string, unknown>): TargetWorkspace {
+  #row(row: Record<string, unknown>): ChatWorkspace {
     if (
-      typeof row.target_key !== "string" ||
+      typeof row.chat_key !== "string" ||
       typeof row.workspace !== "string" ||
       typeof row.updated_at !== "string"
     ) {
-      throw new StateError("target_workspaces 行数据无效");
+      throw new StateError("chat_workspaces 行数据无效");
     }
-    return { targetKey: row.target_key, workspace: row.workspace, updatedAt: row.updated_at };
+    return { chatKey: row.chat_key, workspace: row.workspace, updatedAt: row.updated_at };
   }
 }

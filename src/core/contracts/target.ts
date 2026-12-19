@@ -40,3 +40,26 @@ export function deliveryTargetKey(target: DeliveryTarget): string {
 
   return segments.join(KEY_SEPARATOR);
 }
+
+/**
+ * 聊天级键：群聊与私聊都按聊天归属，忽略话题标识。
+ * 仍然保持五段，话题段为空字符串。
+ */
+export function deliveryChatKey(target: DeliveryTarget): string {
+  const { threadId: _threadId, ...chatTarget } = target;
+
+  return deliveryTargetKey(chatTarget);
+}
+
+/** 把五段投递目标键转换为聊天级键，末段话题替换为空字符串。 */
+export function chatKeyOfTargetKey(targetKey: string): string {
+  const segments = targetKey.split(KEY_SEPARATOR);
+
+  if (segments.length !== 5) {
+    throw new Error(`投递目标键必须是五段：${targetKey}`);
+  }
+
+  segments[4] = "";
+
+  return segments.join(KEY_SEPARATOR);
+}

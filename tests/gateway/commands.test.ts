@@ -1,8 +1,12 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { COMMAND_SPECS } from "../../src/core/contracts/commands.ts";
-import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import {
+  chatKeyOfTargetKey,
+  deliveryChatKey,
+  deliveryTargetKey,
+} from "../../src/core/contracts/target.ts";
 import type { GatewayEvent } from "../../src/core/gateway/events.ts";
 import type { Gateway } from "../../src/core/gateway/gateway.ts";
 import { inbound } from "./fixtures.ts";
@@ -304,6 +308,7 @@ describe("/new", () => {
     }
 
     expect(turnText(newCommand.turnId)).toContain("已解除当前会话绑定");
+    expect(turnText(newCommand.turnId)).toContain("工作区保持不变");
     expect(testEnv.state.bindings.findByTargetKey(targetKey)).toBeUndefined();
     expect(await readFile(oldSessionFile, "utf8")).toBe(oldContent);
 
@@ -548,7 +553,9 @@ describe("/workspace", () => {
     await currentGateway().drain();
 
     expect(notices().at(-1)).toContain(`已切换工作区：${other}`);
-    expect(testEnv.state.workspaces.findByTargetKey(targetKey)?.workspace).toBe(other);
+    expect(testEnv.state.workspaces.findByChatKey(chatKeyOfTargetKey(targetKey))?.workspace).toBe(
+      other,
+    );
 
     currentGateway().accept(inbound({ eventId: "evt_ws_second" }));
     await currentGateway().drain();
@@ -578,7 +585,7 @@ describe("/workspace", () => {
     await currentGateway().drain();
 
     expect(notices().at(-1)).toContain("已恢复 Bot 默认工作区");
-    expect(testEnv.state.workspaces.findByTargetKey(targetKey)).toBeUndefined();
+    expect(testEnv.state.workspaces.findByChatKey(chatKeyOfTargetKey(targetKey))).toBeUndefined();
 
     currentGateway().accept(inbound({ eventId: "evt_ws_default_second" }));
     await currentGateway().drain();
@@ -592,7 +599,7 @@ describe("/workspace", () => {
     expect(reopened.session.sessionManager.getCwd()).toBe(testEnv.workspace);
   });
 
-  it("/status 显示工作区覆盖，/new 删除覆盖", async () => {
+  it("/status 显示聊天工作区，/new 保留工作区记录", async () => {
     const testEnv = await setup();
     const targetKey = deliveryTargetKey(inbound().target);
     const other = await makeWorkspace("ws-status");
@@ -608,11 +615,85 @@ describe("/workspace", () => {
     }
 
     expect(turnText(status.turnId)).toContain(`工作区：${other}`);
+    expect(turnText(status.turnId)).toContain("来源：聊天工作区");
 
     currentGateway().accept(command("/new", "evt_ws_status_new"));
     await currentGateway().drain();
 
-    expect(testEnv.state.workspaces.findByTargetKey(targetKey)).toBeUndefined();
+    expect(testEnv.state.workspaces.findByChatKey(chatKeyOfTargetKey(targetKey))?.workspace).toBe(
+      other,
+    );
+  });
+
+  it("群内各话题共享聊天工作区，/workspace default 显式清除", async () => {
+    const testEnv = await setup();
+    const other = await makeWorkspace("ws-chat-shared");
+    const sharedChatKey = deliveryChatKey(inbound({ chatType: "group", threadId: "omt_a" }).target);
+
+    currentGateway().accept(
+      inbound({
+        eventId: "evt_ws_shared_set",
+        chatType: "group",
+        threadId: "omt_a",
+        senderId: ADMIN_ID,
+        trigger: { kind: "command", command: "/workspace", via: "mention" },
+        blocks: [{ kind: "text", text: `/workspace ${other}` }],
+      }),
+    );
+    await currentGateway().drain();
+
+    expect(notices().at(-1)).toContain(`已切换工作区：${other}`);
+    expect(testEnv.state.workspaces.findByChatKey(sharedChatKey)?.workspace).toBe(other);
+
+    const status = currentGateway().accept(
+      inbound({
+        eventId: "evt_ws_shared_status",
+        chatType: "group",
+        threadId: "omt_b",
+        trigger: { kind: "command", command: "/status", via: "mention" },
+        blocks: [{ kind: "text", text: "/status" }],
+      }),
+    );
+    await currentGateway().drain();
+
+    if (!status.accepted) {
+      throw new Error("命令未被接受");
+    }
+
+    expect(turnText(status.turnId)).toContain(`工作区：${other}`);
+    expect(turnText(status.turnId)).toContain("来源：聊天工作区");
+
+    currentGateway().accept(
+      inbound({
+        eventId: "evt_ws_shared_clear",
+        chatType: "group",
+        threadId: "omt_b",
+        senderId: ADMIN_ID,
+        trigger: { kind: "command", command: "/workspace", via: "mention" },
+        blocks: [{ kind: "text", text: "/workspace default" }],
+      }),
+    );
+    await currentGateway().drain();
+
+    expect(testEnv.state.workspaces.findByChatKey(sharedChatKey)).toBeUndefined();
+
+    const after = currentGateway().accept(
+      inbound({
+        eventId: "evt_ws_shared_status_after",
+        chatType: "group",
+        threadId: "omt_a",
+        trigger: { kind: "command", command: "/status", via: "mention" },
+        blocks: [{ kind: "text", text: "/status" }],
+      }),
+    );
+    await currentGateway().drain();
+
+    if (!after.accepted) {
+      throw new Error("命令未被接受");
+    }
+
+    expect(turnText(after.turnId)).toContain(`工作区：${testEnv.workspace}`);
+    expect(turnText(after.turnId)).toContain("来源：Bot 默认");
   });
 
   it("会话忙碌时拒绝切换", async () => {
@@ -631,6 +712,127 @@ describe("/workspace", () => {
 
     expect(notices().at(-1)).toContain("暂时无法切换工作区");
 
+    await currentGateway().drain();
+  });
+});
+
+describe("/init", () => {
+  async function makeDirectory(name: string): Promise<string> {
+    if (env === undefined) {
+      throw new Error("测试环境未创建");
+    }
+
+    const path = join(env.root, name);
+    await mkdir(path, { recursive: true });
+
+    return path;
+  }
+
+  function adminInit(text: string, eventId: string): ReturnType<typeof inbound> {
+    return inbound({
+      eventId,
+      senderId: ADMIN_ID,
+      trigger: { kind: "command", command: "/init" },
+      blocks: [{ kind: "text", text }],
+    });
+  }
+
+  it("缺少描述时提示用法，不创建文件", async () => {
+    const testEnv = await setup();
+    const accepted = currentGateway().accept(adminInit("/init", "evt_init_empty"));
+    await currentGateway().drain();
+
+    expect(accepted.accepted).toBe(true);
+    expect(notices().at(-1)).toContain("用法：/init <工作区描述>");
+    await expect(stat(join(testEnv.workspace, "AGENTS.md"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("非管理员被拒绝，即使命令白名单允许", async () => {
+    const testEnv = await setup();
+    const accepted = currentGateway().accept(
+      inbound({
+        eventId: "evt_init_denied",
+        trigger: { kind: "command", command: "/init" },
+        blocks: [{ kind: "text", text: "/init 项目说明" }],
+      }),
+    );
+    await currentGateway().drain();
+
+    expect(accepted.accepted).toBe(true);
+    expect(notices().at(-1)).toContain("只有管理员可以生成 AGENTS.md");
+    await expect(stat(join(testEnv.workspace, "AGENTS.md"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("工作区目录不存在时提示", async () => {
+    const testEnv = await setup();
+    const missing = join(testEnv.root, "missing-init-workspace");
+    const chatKey = deliveryChatKey(inbound().target);
+    testEnv.state.workspaces.upsert(chatKey, missing);
+
+    currentGateway().accept(adminInit("/init 项目说明", "evt_init_missing"));
+    await currentGateway().drain();
+
+    expect(notices().at(-1)).toContain(`工作区必须是已存在的目录：${missing}`);
+  });
+
+  it("文件已存在时提示且不覆盖", async () => {
+    const testEnv = await setup();
+    const filePath = join(testEnv.workspace, "AGENTS.md");
+    await writeFile(filePath, "已有内容\n", "utf8");
+
+    currentGateway().accept(adminInit("/init 新说明", "evt_init_exists"));
+    await currentGateway().drain();
+
+    expect(notices().at(-1)).toContain("文件已存在");
+    expect(await readFile(filePath, "utf8")).toBe("已有内容\n");
+  });
+
+  it("写入聊天工作区并释放当前话题句柄", async () => {
+    const testEnv = await setup();
+    const custom = await makeDirectory("init-workspace");
+    const chatKey = deliveryChatKey(inbound().target);
+    const targetKey = deliveryTargetKey(inbound().target);
+    testEnv.state.workspaces.upsert(chatKey, custom);
+
+    currentGateway().accept(inbound({ eventId: "evt_init_session" }));
+    await currentGateway().drain();
+    expect(currentGateway().session(targetKey)).toBeDefined();
+
+    const accepted = currentGateway().accept(adminInit("/init 支持构建项目", "evt_init_ok"));
+    expect(accepted).toMatchObject({ accepted: true, immediate: true });
+    await currentGateway().drain();
+
+    expect(notices().at(-1)).toContain("已生成工作区文件");
+
+    const content = await readFile(join(custom, "AGENTS.md"), "utf8");
+    expect(content.startsWith("# ")).toBe(true);
+    expect(content).toContain("支持构建项目");
+    expect(currentGateway().session(targetKey)).toBeUndefined();
+    expect(testEnv.state.bindings.findByTargetKey(targetKey)).toBeDefined();
+  });
+
+  it("属于立即命令，当前话题忙碌时拒绝", async () => {
+    const testEnv = await setup({ delayMs: 1000 });
+    const running = currentGateway().accept(inbound({ eventId: "evt_init_busy_msg" }));
+
+    if (!running.accepted) {
+      throw new Error("消息未被接受");
+    }
+
+    await waitFor(() => testEnv.state.turns.find(running.turnId)?.state === "running");
+
+    const accepted = currentGateway().accept(adminInit("/init 忙碌说明", "evt_init_busy"));
+    expect(accepted).toMatchObject({ accepted: true, immediate: true });
+    await waitFor(() => notices().length > 0);
+
+    expect(notices().at(-1)).toContain("当前会话正在执行或队列中有消息");
+    await expect(stat(join(testEnv.workspace, "AGENTS.md"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
     await currentGateway().drain();
   });
 });

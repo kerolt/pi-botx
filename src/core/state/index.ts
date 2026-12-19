@@ -8,3 +8,4 @@ export * from "./session-bindings.ts";
 export * from "./store.ts";
 export * from "./turns.ts";
 export * from "./types.ts";
+export * from "./workspaces.ts";

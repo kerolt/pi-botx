@@ -5,6 +5,7 @@ import type { PiImConfig } from "../config/schema.ts";
 import type { ChannelProbeResult } from "../contracts/channel.ts";
 import { assertOutboundSupported } from "../contracts/channel.ts";
 import type { DeliveryReceipt } from "../contracts/delivery.ts";
+import { chatKeyOfTargetKey } from "../contracts/target.ts";
 import type { Bot } from "../domain/bot.ts";
 import type { PersonaPreset } from "../domain/persona.ts";
 import type { Gateway } from "../gateway/gateway.ts";
@@ -317,7 +318,7 @@ export class ControlService {
       personaId: binding.personaId,
       sessionFile: binding.sessionFile,
       workspace:
-        this.#state.workspaces.findByTargetKey(binding.targetKey)?.workspace ??
+        this.#state.workspaces.findByChatKey(chatKeyOfTargetKey(binding.targetKey))?.workspace ??
         this.#config.bots.find((bot) => bot.id === binding.botId)?.workspace ??
         "",
       createdAt: binding.createdAt,

@@ -17,6 +17,7 @@ const COMMAND_LIST = [
     description: "查看或切换默认模型",
   },
   { name: "/workspace", usage: "[路径|default]", adminOnly: true, description: "查看或切换工作区" },
+  { name: "/init", usage: "<描述>", adminOnly: true, description: "生成工作区 AGENTS.md" },
   {
     name: "/job",
     usage: "<list|pause|resume|remove> [id]",

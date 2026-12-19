@@ -1,3 +1,4 @@
+import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ResolvedCredentials } from "../config/credentials.ts";
 import type { PiImPaths } from "../config/paths.ts";
 import type { PiImConfig } from "../config/schema.ts";
@@ -6,7 +7,8 @@ import type { CardBlock } from "../contracts/blocks.ts";
 import type { ChannelAdapter } from "../contracts/channel.ts";
 import type { InteractionAnswer, InteractionAnswerOutcome } from "../contracts/interaction.ts";
 import { type InboundMessage, parseInboundMessage } from "../contracts/message.ts";
-import { deliveryTargetKey } from "../contracts/target.ts";
+import { chatKeyOfTargetKey, deliveryTargetKey } from "../contracts/target.ts";
+import type { ChannelToolContext, ChannelToolkitFactory } from "../contracts/tools.ts";
 import { ControlError } from "../control/errors.ts";
 import { resolveDeliveryTarget } from "../control/target.ts";
 import type { Bot, ModelRef } from "../domain/bot.ts";
@@ -14,6 +16,7 @@ import type { PersonaPreset } from "../domain/persona.ts";
 import { JobRunner } from "../jobs/runner.ts";
 import { ScheduleService } from "../jobs/service.ts";
 import type { RuntimeEvent } from "../runtime/events.ts";
+import { readSessionMessages } from "../runtime/history.ts";
 import type { PiRuntime } from "../runtime/runtime.ts";
 import type { SessionHandle } from "../runtime/session-handle.ts";
 import type { StateStore } from "../state/store.ts";
@@ -58,6 +61,8 @@ export interface GatewayOptions {
   adapterFor?: (botId: string) => ChannelAdapter | undefined;
   /** 定时任务配置，缺省时按 `runtime.jobs` 展开默认值。 */
   jobs?: ResolvedJobsConfig;
+  /** 按渠道标识索引的工具集工厂，缺省时不注册渠道工具。 */
+  channelToolkits?: ReadonlyMap<string, ChannelToolkitFactory>;
   now?: () => Date;
   startedAt?: string;
 }
@@ -81,6 +86,7 @@ export class Gateway {
   readonly jobRunner: JobRunner;
   readonly #runtime: PiRuntime;
   readonly #adapterFor: (botId: string) => ChannelAdapter | undefined;
+  readonly #channelToolkits: ReadonlyMap<string, ChannelToolkitFactory>;
   readonly #bots = new Map<string, Bot>();
   readonly #personas: Map<string, PersonaPreset>;
   readonly #listeners = new Set<GatewayEventListener>();
@@ -102,6 +108,7 @@ export class Gateway {
     this.#runtime = options.runtime;
     this.state = options.state;
     this.#adapterFor = options.adapterFor ?? (() => undefined);
+    this.#channelToolkits = options.channelToolkits ?? new Map();
     const jobsConfig = options.jobs ?? resolveJobsConfig(options.config.runtime);
     this.#jobsEnabled = jobsConfig.enabled;
     const now = options.now ?? (() => new Date());
@@ -115,8 +122,7 @@ export class Gateway {
       runtime: options.runtime,
       state: options.state,
       personas: () => this.#personas,
-      customTools: (targetKey) =>
-        this.#jobsEnabled ? [createJobTool(this.schedule, targetKey)] : [],
+      customTools: (bot, targetKey) => this.#customTools(bot, targetKey),
     });
     this.jobRunner = new JobRunner({
       state: options.state,
@@ -174,11 +180,11 @@ export class Gateway {
         return updated;
       },
       switchStreaming: async (botId, streaming) => await this.setBotStreaming(botId, streaming),
-      deleteWorkspace: (targetKey) => {
-        this.state.workspaces.delete(targetKey);
+      deleteWorkspace: (chatKey) => {
+        this.state.workspaces.delete(chatKey);
       },
-      setWorkspace: async (targetKey, workspace) => {
-        this.state.workspaces.upsert(targetKey, workspace);
+      setWorkspace: async (chatKey, workspace) => {
+        this.state.workspaces.upsert(chatKey, workspace);
       },
     };
     this.#interactions = new InteractionCoordinator({
@@ -261,6 +267,32 @@ export class Gateway {
     }
 
     return this.inbound.accept(raw);
+  }
+
+  /** 核心定时任务工具与当前渠道工具集并列返回。 */
+  #customTools(bot: Bot, targetKey: string): ToolDefinition[] {
+    const tools: ToolDefinition[] = this.#jobsEnabled
+      ? [createJobTool(this.schedule, targetKey)]
+      : [];
+    const factory = this.#channelToolkits.get(bot.channel);
+
+    if (factory === undefined) {
+      return tools;
+    }
+
+    const chatKey = chatKeyOfTargetKey(targetKey);
+    const context: ChannelToolContext = {
+      bot,
+      targetKey,
+      chatKey,
+      listChatBindings: () =>
+        this.state.bindings
+          .list()
+          .filter((binding) => chatKeyOfTargetKey(binding.targetKey) === chatKey),
+      readSessionMessages: (sessionFile) => readSessionMessages(sessionFile),
+    };
+
+    return [...tools, ...factory().createTools(context)];
   }
 
   /**
@@ -401,7 +433,9 @@ export class Gateway {
   /** 绑定摘要附带生效工作区，供控制接口与 CLI 展示。 */
   #summaryWithWorkspace(binding: SessionBinding, targetKey: string): SessionBindingSummary {
     const bot = this.#bots.get(binding.botId);
-    const workspace = this.state.workspaces.findByTargetKey(targetKey)?.workspace ?? bot?.workspace;
+    const workspace =
+      this.state.workspaces.findByChatKey(chatKeyOfTargetKey(targetKey))?.workspace ??
+      bot?.workspace;
 
     return bindingSummary(binding, workspace);
   }
@@ -423,10 +457,11 @@ export class Gateway {
     }
 
     const bot = this.#bots.get(binding.botId);
-    const workspace = this.state.workspaces.findByTargetKey(targetKey)?.workspace ?? bot?.workspace;
+    const workspace =
+      this.state.workspaces.findByChatKey(chatKeyOfTargetKey(targetKey))?.workspace ??
+      bot?.workspace;
 
     this.state.transaction(() => {
-      this.state.workspaces.delete(targetKey);
       if (!this.state.bindings.delete(targetKey)) {
         throw new GatewayError(`会话绑定删除失败：${targetKey}`);
       }

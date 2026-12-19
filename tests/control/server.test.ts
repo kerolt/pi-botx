@@ -76,7 +76,7 @@ describe("控制接口", () => {
     expect(status.gateway.startedAt).toMatch(/Z$/);
     expect(status.channels).toEqual([]);
     expect(status.queue.queued).toBe(0);
-    expect(status.database.schemaVersion).toBe(8);
+    expect(status.database.schemaVersion).toBe(9);
     expect(status.sessions.bindings).toBe(0);
   });
 

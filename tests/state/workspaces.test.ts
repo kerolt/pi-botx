@@ -16,22 +16,24 @@ afterEach(async () => {
 });
 
 describe("聊天工作区仓储", () => {
-  it("使用真实 SQLite 写入、读取、更新和删除覆盖", () => {
-    const created = store.workspaces.upsert("feishu:tenant:chat", "/tmp/workspace-a");
+  it("按 chatKey 写入、读取、覆盖和删除", () => {
+    const chatKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_group\u0001";
+    const created = store.workspaces.upsert(chatKey, "/tmp/workspace-a");
+
     expect(created).toMatchObject({
-      targetKey: "feishu:tenant:chat",
+      chatKey,
       workspace: "/tmp/workspace-a",
     });
-    expect(store.workspaces.findByTargetKey("feishu:tenant:chat")?.workspace).toBe(
-      "/tmp/workspace-a",
-    );
+    expect(store.workspaces.findByChatKey(chatKey)?.workspace).toBe("/tmp/workspace-a");
 
-    const updated = store.workspaces.upsert("feishu:tenant:chat", "/tmp/workspace-b");
+    const updated = store.workspaces.upsert(chatKey, "/tmp/workspace-b");
+    expect(updated.chatKey).toBe(chatKey);
     expect(updated.workspace).toBe("/tmp/workspace-b");
     expect(store.workspaces.list()).toHaveLength(1);
+    expect(store.workspaces.list()[0]?.chatKey).toBe(chatKey);
 
-    expect(store.workspaces.delete("feishu:tenant:chat")).toBe(true);
-    expect(store.workspaces.findByTargetKey("feishu:tenant:chat")).toBeUndefined();
-    expect(store.workspaces.delete("feishu:tenant:chat")).toBe(false);
+    expect(store.workspaces.delete(chatKey)).toBe(true);
+    expect(store.workspaces.findByChatKey(chatKey)).toBeUndefined();
+    expect(store.workspaces.delete(chatKey)).toBe(false);
   });
 });

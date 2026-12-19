@@ -72,6 +72,65 @@ describe("迁移版本校验", () => {
     const rows = db.prepare("SELECT version FROM schema_migrations ORDER BY version").all();
     db.close();
 
-    expect(rows.map((row) => row.version)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(rows.map((row) => row.version)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+});
+
+describe("迁移版本 9", () => {
+  const chatKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_keep\u0001";
+  const threadKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_keep\u0001omt_topic";
+
+  function createVersion8Database(targets: Array<{ key: string; workspace: string }>): void {
+    const db = new DatabaseSync(temp.path);
+    db.exec("DROP TABLE chat_workspaces");
+    db.exec(`
+      CREATE TABLE target_workspaces (
+        target_key TEXT PRIMARY KEY,
+        workspace TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT
+    `);
+    db.exec("DELETE FROM schema_migrations WHERE version = 9");
+    const insert = db.prepare(
+      "INSERT INTO target_workspaces (target_key, workspace, updated_at) VALUES (?, ?, ?)",
+    );
+
+    for (const target of targets) {
+      insert.run(target.key, target.workspace, APPLIED_AT);
+    }
+
+    db.close();
+  }
+
+  it("把旧表无话题记录复制到 chat_workspaces 并删除旧表", () => {
+    createVersion8Database([
+      { key: chatKey, workspace: "/tmp/chat-workspace" },
+      { key: threadKey, workspace: "/tmp/thread-workspace" },
+    ]);
+
+    const reopened = StateStore.open({ path: temp.path });
+    const rows = reopened.workspaces.list();
+    reopened.close();
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ chatKey, workspace: "/tmp/chat-workspace" });
+    expect(rows[0]?.updatedAt).toBe(APPLIED_AT);
+
+    const db = new DatabaseSync(temp.path);
+    const oldTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'target_workspaces'")
+      .get();
+    const newTable = db
+      .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'chat_workspaces'")
+      .get();
+    const columns = db.prepare("PRAGMA table_info(chat_workspaces)").all();
+    db.close();
+
+    expect(oldTable).toBeUndefined();
+    expect(typeof newTable?.sql).toBe("string");
+    expect(String(newTable?.sql)).toContain("STRICT");
+    expect(columns.map((column) => column.name)).toEqual(["chat_key", "workspace", "updated_at"]);
+    expect(columns.every((column) => column.notnull === 1)).toBe(true);
+    expect(columns[0]?.pk).toBe(1);
   });
 });

@@ -1,4 +1,6 @@
-import type { SessionContext } from "@earendil-works/pi-coding-agent";
+import { access } from "node:fs/promises";
+import { type SessionContext, SessionManager } from "@earendil-works/pi-coding-agent";
+import type { SessionMessage } from "../contracts/tools.ts";
 
 /** 上下文消息列表类型，来自 Pi 的会话上下文构建结果。 */
 type ContextMessage = SessionContext["messages"][number];
@@ -34,6 +36,55 @@ export function readSessionHistory(
   }
 
   return limit <= 0 ? [] : entries.slice(-limit);
+}
+
+/**
+ * 读取会话文件当前分支中的用户与助手纯文本消息。
+ * 跳过工具结果、思考、压缩摘要与分支摘要等条目。
+ */
+export async function readSessionMessages(sessionFile: string): Promise<SessionMessage[]> {
+  // SessionManager.open 遇到不存在的路径会新建内存会话，先确认文件可读。
+  await access(sessionFile);
+
+  const manager = SessionManager.open(sessionFile);
+  const messages: SessionMessage[] = [];
+
+  for (const entry of manager.getBranch()) {
+    if (entry.type !== "message") {
+      continue;
+    }
+
+    const message = entry.message;
+
+    if (message.role !== "user" && message.role !== "assistant") {
+      continue;
+    }
+
+    const text = textOfMessageContent(message.content);
+
+    if (text === "") {
+      continue;
+    }
+
+    messages.push({ role: message.role, text, timestamp: message.timestamp });
+  }
+
+  return messages;
+}
+
+function textOfMessageContent(content: unknown): string {
+  if (typeof content === "string") {
+    return content;
+  }
+
+  if (!Array.isArray(content)) {
+    return "";
+  }
+
+  return content
+    .filter((block) => isTextBlock(block))
+    .map((block) => textOfBlock(block))
+    .join("\n");
 }
 
 function toHistoryEntry(message: ContextMessage): HistoryEntry | undefined {

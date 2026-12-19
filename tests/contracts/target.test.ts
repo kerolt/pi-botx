@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { deliveryTargetKey, parseDeliveryTarget } from "../../src/core/contracts/target.ts";
+import {
+  chatKeyOfTargetKey,
+  deliveryChatKey,
+  deliveryTargetKey,
+  parseDeliveryTarget,
+} from "../../src/core/contracts/target.ts";
 import { target } from "../fixtures.ts";
 
 describe("DeliveryTarget", () => {
@@ -63,5 +68,21 @@ describe("deliveryTargetKey", () => {
 
   it("同一目标生成稳定的键", () => {
     expect(deliveryTargetKey({ ...target })).toBe(deliveryTargetKey(target));
+  });
+});
+
+describe("聊天级键", () => {
+  it("忽略话题标识并保持五段", () => {
+    const key = deliveryChatKey(target);
+
+    expect(key.split("\u0001")).toEqual(["support-bot", "feishu", "tenant-100", "oc_5f2a91", ""]);
+    expect(chatKeyOfTargetKey(deliveryTargetKey(target))).toBe(key);
+    const { threadId: _threadId, ...chatTarget } = target;
+    expect(deliveryChatKey(chatTarget)).toBe(key);
+  });
+
+  it("非五段的键直接抛出错误", () => {
+    expect(() => chatKeyOfTargetKey("a\u0001b\u0001c\u0001d")).toThrow(Error);
+    expect(() => chatKeyOfTargetKey("a\u0001b\u0001c\u0001d\u0001e\u0001f")).toThrow(Error);
   });
 });
