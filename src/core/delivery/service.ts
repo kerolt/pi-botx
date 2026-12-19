@@ -355,7 +355,7 @@ export class DeliveryService {
 
       return { messageId, reactionId };
     } catch (error) {
-      console.warn(`[pi-im:delivery] 添加处理中表情失败：${String(error)}`);
+      console.warn(`[pi-botx:delivery] 添加处理中表情失败：${String(error)}`);
 
       return undefined;
     }
@@ -372,7 +372,7 @@ export class DeliveryService {
     try {
       await context.adapter.removeReaction(handle.messageId, handle.reactionId);
     } catch (error) {
-      console.warn(`[pi-im:delivery] 撤销处理中表情失败：${String(error)}`);
+      console.warn(`[pi-botx:delivery] 撤销处理中表情失败：${String(error)}`);
     }
   }
 

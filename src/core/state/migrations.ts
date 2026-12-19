@@ -338,7 +338,7 @@ function assertCompatibleVersions(appliedVersions: readonly number[]): void {
 
     if (version > LATEST_SCHEMA_VERSION) {
       throw new StateError(
-        `状态库版本 ${databaseVersion} 高于程序支持版本 ${LATEST_SCHEMA_VERSION}，请升级 pi-im`,
+        `状态库版本 ${databaseVersion} 高于程序支持版本 ${LATEST_SCHEMA_VERSION}，请升级 pi-botx`,
       );
     }
 

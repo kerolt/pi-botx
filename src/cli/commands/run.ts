@@ -20,13 +20,13 @@ export async function runCommand(options: RunCommandOptions): Promise<void> {
   if (options.json) {
     printJson(options.io, { pid: process.pid, socketPath: runtime.socketPath });
   } else {
-    options.io.stdout(`pi-im 已启动，控制接口：${runtime.socketPath}`);
+    options.io.stdout(`pi-botx 已启动，控制接口：${runtime.socketPath}`);
   }
 
   await waitForShutdown();
-  options.io.stdout("正在停止 pi-im");
+  options.io.stdout("正在停止 pi-botx");
   await runtime.stop();
-  options.io.stdout("pi-im 已停止");
+  options.io.stdout("pi-botx 已停止");
 }
 
 function waitForShutdown(): Promise<NodeJS.Signals> {

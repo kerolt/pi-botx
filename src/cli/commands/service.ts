@@ -1,5 +1,6 @@
 import type { PiImPaths } from "../../core/config/paths.ts";
 import { type CliIo, printJson } from "../io.ts";
+import { migrateService } from "../systemd/migrate.ts";
 import {
   type LogsReport,
   type ServiceCommandOptions,
@@ -10,6 +11,7 @@ import {
   serviceStatus,
   serviceUninstall,
 } from "../systemd/service.ts";
+import type { SystemdRunner } from "../systemd/systemctl.ts";
 import { printFields } from "./common.ts";
 
 export interface SystemdCommandOptions {
@@ -22,6 +24,7 @@ export interface SystemdCommandOptions {
   cliEntry?: string;
   confirm?: (question: string) => Promise<boolean>;
   interactive?: boolean;
+  systemctl?: SystemdRunner;
 }
 
 export async function startCommand(options: SystemdCommandOptions): Promise<void> {
@@ -69,6 +72,24 @@ export async function serviceUninstallCommand(options: SystemdCommandOptions): P
     ["单元", report.unit],
     ["数据目录", report.dataPath],
     ["数据已删除", report.dataRemoved ? "是" : "否"],
+  ]);
+}
+
+export async function migrateCommand(options: SystemdCommandOptions): Promise<void> {
+  const report = await migrateService(toServiceOptions(options));
+
+  if (report.action === "cancelled") {
+    options.io.stdout("已取消迁移");
+    return;
+  }
+
+  printFields(options.io, [
+    ["旧单元", report.legacyUnit === "removed" ? "已移除" : "不存在，跳过"],
+    ["旧包", report.legacyPackage === "removed" ? "已卸载" : "未安装，跳过"],
+    ["单元", report.unit],
+    ["单元文件", report.unitPath],
+    ["状态", report.state],
+    ["数据目录", `${report.dataPath}（已保留）`],
   ]);
 }
 
@@ -127,5 +148,6 @@ function toServiceOptions(options: SystemdCommandOptions): ServiceCommandOptions
     ...(options.cliEntry === undefined ? {} : { cliEntry: options.cliEntry }),
     ...(options.confirm === undefined ? {} : { confirm: options.confirm }),
     ...(options.interactive === undefined ? {} : { interactive: options.interactive }),
+    ...(options.systemctl === undefined ? {} : { systemctl: options.systemctl }),
   };
 }

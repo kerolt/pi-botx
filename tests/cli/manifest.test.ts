@@ -20,14 +20,18 @@ describe("包清单", () => {
   it("发布名与命令名分别声明", async () => {
     const manifest = readManifest();
 
-    expect(manifest.name).toBe("@kerolt/pi-im");
-    expect(await readPackageVersion()).toBe(manifest.version);
+    expect(manifest.name).toBe("@kerolt/pi-botx");
+    expect(await readPackageVersion()).toBe("1.0.0");
+    expect(manifest.version).toBe("1.0.0");
   });
 
   it("bin 指向构建后的 CLI 入口，产物只含 dist 与文档", async () => {
     const pkg = await readPackageJson();
 
-    expect(pkg.bin).toEqual({ "pi-im": "./dist/cli/index.js" });
+    expect(pkg.bin).toEqual({
+      "pi-botx": "dist/cli/index.js",
+      pbx: "dist/cli/index.js",
+    });
     expect(pkg.files).toEqual(["dist", "README.md", "LICENSE"]);
     expect(pkg.publishConfig).toEqual({ access: "public" });
   });

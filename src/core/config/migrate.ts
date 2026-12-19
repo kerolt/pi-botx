@@ -93,7 +93,7 @@ export function migrateConfigData(
 /** 版本高于当前支持版本时的统一错误。 */
 export function versionTooHighError(version: number, path?: string): ConfigError {
   return new ConfigError(
-    `配置版本 ${version} 高于当前支持的版本 ${CURRENT_CONFIG_VERSION}，请升级 pi-im`,
+    `配置版本 ${version} 高于当前支持的版本 ${CURRENT_CONFIG_VERSION}，请升级 pi-botx`,
     path,
   );
 }

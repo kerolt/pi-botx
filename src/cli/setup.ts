@@ -208,10 +208,10 @@ function logExtensionSelections(runtime: PiRuntime, bots: readonly Bot[]): void 
   for (const bot of bots) {
     const selection = runtime.describeExtensions(bot);
 
-    console.info(`[pi-im:extensions] ${bot.id} ${extensionSelectionSummary(selection)}`);
+    console.info(`[pi-botx:extensions] ${bot.id} ${extensionSelectionSummary(selection)}`);
 
     for (const warning of extensionSelectionWarnings(selection)) {
-      console.warn(`[pi-im:extensions] ${bot.id} ${warning}`);
+      console.warn(`[pi-botx:extensions] ${bot.id} ${warning}`);
     }
   }
 }

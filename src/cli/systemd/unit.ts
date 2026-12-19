@@ -2,9 +2,13 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const UNIT_NAME = "pi-im.service";
-export const OWNERSHIP_KEY = "X-PiIm-Managed";
-export const OWNERSHIP_MARKER = `# ${OWNERSHIP_KEY}=pi-im`;
+export const UNIT_NAME = "pi-botx.service";
+export const OWNER = "pi-botx";
+export const OWNERSHIP_KEY = "X-PiBotx-Managed";
+export const OWNERSHIP_MARKER = `# ${OWNERSHIP_KEY}=${OWNER}`;
+export const LEGACY_UNIT_NAME = "pi-im.service";
+export const LEGACY_OWNER = "pi-im";
+export const LEGACY_OWNERSHIP_KEY = "X-PiIm-Managed";
 
 export interface UnitInput {
   agentDir: string;
@@ -92,7 +96,7 @@ export function escapeUnitPath(value: string): string {
 
 /** 生成带项目归属注释的用户服务单元。 */
 export function renderUnit(input: UnitInput): string {
-  const description = input.description ?? "Pi IM gateway";
+  const description = input.description ?? "Pi BotX gateway";
   assertPrintable(description, "服务说明");
 
   return [
@@ -118,7 +122,10 @@ export function renderUnit(input: UnitInput): string {
 }
 
 /** 读取单元内容中的归属标记（注释或键值形式）。 */
-export function ownershipOf(content: string): string | undefined {
+export function ownershipOf(
+  content: string,
+  markerKey: string = OWNERSHIP_KEY,
+): string | undefined {
   for (const line of content.split("\n")) {
     const trimmed = line.trim();
 
@@ -126,7 +133,7 @@ export function ownershipOf(content: string): string | undefined {
       const comment = trimmed.slice(1).trim();
       const index = comment.indexOf("=");
 
-      if (index > 0 && comment.slice(0, index).trim() === OWNERSHIP_KEY) {
+      if (index > 0 && comment.slice(0, index).trim() === markerKey) {
         return comment.slice(index + 1).trim();
       }
 
@@ -135,7 +142,7 @@ export function ownershipOf(content: string): string | undefined {
 
     const [key, ...rest] = trimmed.split("=");
 
-    if (key?.trim() === OWNERSHIP_KEY) {
+    if (key?.trim() === markerKey) {
       return rest.join("=").trim();
     }
   }

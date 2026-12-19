@@ -61,14 +61,17 @@ export function systemctl(args: readonly string[]): Promise<CommandResult> {
   return exec("systemctl", ["--user", ...args]);
 }
 
+/** systemctl 调用入口，测试与迁移流程可以注入受控实现。 */
+export type SystemdRunner = (args: readonly string[]) => Promise<CommandResult>;
+
 /** 执行 `journalctl --user` 子命令。 */
 export function journalctl(args: readonly string[]): Promise<CommandResult> {
   return exec("journalctl", ["--user", ...args]);
 }
 
 /** 探测用户级 systemd 是否可用。 */
-export async function assertSystemdAvailable(): Promise<void> {
-  const result = await systemctl(["show-environment"]);
+export async function assertSystemdAvailable(run: SystemdRunner = systemctl): Promise<void> {
+  const result = await run(["show-environment"]);
 
   if (result.code !== 0) {
     throw new SystemdUnavailableError(
@@ -99,8 +102,11 @@ export interface UnitProperties {
 }
 
 /** 读取单元的稳定字段。 */
-export async function queryUnit(unitName: string): Promise<UnitProperties> {
-  const result = await systemctl(["show", unitName, `--property=${SHOW_PROPERTIES.join(",")}`]);
+export async function queryUnit(
+  unitName: string,
+  run: SystemdRunner = systemctl,
+): Promise<UnitProperties> {
+  const result = await run(["show", unitName, `--property=${SHOW_PROPERTIES.join(",")}`]);
 
   if (result.code !== 0) {
     throw new SystemdUnavailableError(

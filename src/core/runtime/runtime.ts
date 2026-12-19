@@ -27,9 +27,9 @@ import { SessionHandle, type ThinkingLevel } from "./session-handle.ts";
 type ResolvedModel = NonNullable<ReturnType<ModelRuntime["getModel"]>>;
 
 export interface PiRuntimeOptions {
-  /** Pi agent directory，普通 `pi` 与 `pi-im` 共享。 */
+  /** Pi agent directory，普通 `pi` 与 `pi-botx` 共享。 */
   agentDir: string;
-  /** 会话目录，由启动层传入 pi-im 的数据目录。 */
+  /** 会话目录，由启动层传入 pi-botx 的数据目录。 */
   sessionDir: string;
   /** 内建技能目录，发布产物中的 `dist/skills`。不存在时跳过。 */
   builtinSkillPaths?: string[];

@@ -44,7 +44,7 @@ export async function updateBotConfig(
 
     if (current === undefined) {
       throw new GatewayError(
-        `配置文件 ${paths.configPath} 中没有 Bot ${botId}，请用 pi-im service restart 重启服务后再试`,
+        `配置文件 ${paths.configPath} 中没有 Bot ${botId}，请用 pi-botx service restart 重启服务后再试`,
       );
     }
 

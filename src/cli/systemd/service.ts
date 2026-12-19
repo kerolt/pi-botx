@@ -10,17 +10,22 @@ import {
   journalctl,
   queryUnit,
   type ServiceState,
+  type SystemdRunner,
   SystemdUnavailableError,
   systemctl,
   UnitNotInstalledError,
 } from "./systemctl.ts";
 import {
   assertPrintable,
+  LEGACY_UNIT_NAME,
+  OWNER,
+  OWNERSHIP_KEY,
   ownershipOf,
   renderUnit,
   resolveCliEntry,
   resolveHomeDir,
   resolveUnitDir,
+  UNIT_NAME,
   unitPaths,
   unitUsesAgentDirectory,
 } from "./unit.ts";
@@ -38,6 +43,8 @@ export interface ServiceCommandOptions {
   confirm?: (question: string) => Promise<boolean>;
   /** 交互能力判定，默认检查 TTY。 */
   interactive?: boolean;
+  /** systemctl 调用入口，默认调用真实用户级 systemd。 */
+  systemctl?: SystemdRunner;
 }
 
 interface ResolvedServiceOptions extends ServiceCommandOptions {
@@ -47,12 +54,13 @@ interface ResolvedServiceOptions extends ServiceCommandOptions {
   unitPath: string;
   nodeExecutable: string;
   cliEntry: string;
+  runSystemctl: SystemdRunner;
 }
 
 function resolveOptions(options: ServiceCommandOptions): ResolvedServiceOptions {
   const homeDir = options.homeDir ?? resolveHomeDir(process.env);
   const unitDir = options.unitDir ?? resolveUnitDir(process.env);
-  const unitName = options.unitName ?? "pi-im.service";
+  const unitName = options.unitName ?? UNIT_NAME;
   const resolved = unitPaths(process.env, unitDir, unitName);
 
   return {
@@ -63,6 +71,7 @@ function resolveOptions(options: ServiceCommandOptions): ResolvedServiceOptions 
     unitPath: resolved.unitPath,
     nodeExecutable: options.nodeExecutable ?? process.execPath,
     cliEntry: options.cliEntry ?? resolveCliEntry(),
+    runSystemctl: options.systemctl ?? systemctl,
   };
 }
 
@@ -85,9 +94,9 @@ export interface ServiceStatusReport {
 export async function serviceStatus(options: ServiceCommandOptions): Promise<ServiceStatusReport> {
   const resolved = resolveOptions(options);
 
-  await assertSystemdAvailable();
+  await assertSystemdAvailable(resolved.runSystemctl);
 
-  const properties = await queryUnit(resolved.unitName);
+  const properties = await queryUnit(resolved.unitName, resolved.runSystemctl);
   const installed = properties.loadState !== "not-found";
   const fragment = properties.fragmentPath;
   let owned = false;
@@ -127,7 +136,11 @@ interface OwnedFragment {
  * 读取管理器实际加载的单元文件。符号链接一律拒绝，
  * 避免通过链接读取或改写外部文件。
  */
-async function readOwnedFragment(fragmentPath: string): Promise<OwnedFragment> {
+export async function readOwnedFragment(
+  fragmentPath: string,
+  ownershipKey: string = OWNERSHIP_KEY,
+  owner: string = OWNER,
+): Promise<OwnedFragment> {
   let stats: Awaited<ReturnType<typeof lstat>>;
 
   try {
@@ -146,7 +159,7 @@ async function readOwnedFragment(fragmentPath: string): Promise<OwnedFragment> {
 
   const content = await readFile(fragmentPath, "utf8");
 
-  return { owned: ownershipOf(content) === "pi-im", content, path: fragmentPath };
+  return { owned: ownershipOf(content, ownershipKey) === owner, content, path: fragmentPath };
 }
 
 export interface InstallReport extends ServiceStatusReport {
@@ -158,7 +171,8 @@ export async function serviceInstall(options: ServiceCommandOptions): Promise<In
   assertDefaultDataDir(options.paths);
   const resolved = resolveOptions(options);
 
-  await assertSystemdAvailable();
+  await assertSystemdAvailable(resolved.runSystemctl);
+  await assertNoLegacyUnit(resolved);
   await assertNoForeignUnit(resolved);
 
   const content = renderUnit({
@@ -171,9 +185,9 @@ export async function serviceInstall(options: ServiceCommandOptions): Promise<In
   await mkdir(dirname(resolved.unitPath), { recursive: true, mode: 0o700 });
   await writeFileAtomic(resolved.unitPath, content, 0o644);
 
-  await requireSuccess(systemctl(["daemon-reload"]), "daemon-reload");
-  await requireSuccess(systemctl(["enable", resolved.unitName]), "enable");
-  await requireSuccess(systemctl(["start", resolved.unitName]), "start");
+  await requireSuccess(resolved.runSystemctl(["daemon-reload"]), "daemon-reload");
+  await requireSuccess(resolved.runSystemctl(["enable", resolved.unitName]), "enable");
+  await requireSuccess(resolved.runSystemctl(["start", resolved.unitName]), "start");
 
   return { action: "installed", ...(await serviceStatus(options)) };
 }
@@ -183,7 +197,7 @@ export async function serviceInstall(options: ServiceCommandOptions): Promise<In
  * 同一路径上的带标记单元允许覆盖。
  */
 async function assertNoForeignUnit(resolved: ResolvedServiceOptions): Promise<void> {
-  const properties = await queryUnit(resolved.unitName);
+  const properties = await queryUnit(resolved.unitName, resolved.runSystemctl);
   const fragment = properties.fragmentPath;
 
   if (fragment !== undefined && resolve(fragment) !== resolve(resolved.unitPath)) {
@@ -222,10 +236,11 @@ export async function serviceControl(
 ): Promise<ServiceStatusReport> {
   const resolved = resolveOptions(options);
 
-  await assertSystemdAvailable();
+  await assertSystemdAvailable(resolved.runSystemctl);
+  await assertNoLegacyUnit(resolved);
   await assertOwnedLoadedUnit(resolved);
 
-  await requireSuccess(systemctl([action, resolved.unitName]), action);
+  await requireSuccess(resolved.runSystemctl([action, resolved.unitName]), action);
 
   return serviceStatus(options);
 }
@@ -248,7 +263,7 @@ export async function serviceLogs(
   const resolved = resolveOptions(options);
   const lines = options.lines ?? 50;
 
-  await assertSystemdAvailable();
+  await assertSystemdAvailable(resolved.runSystemctl);
 
   const result = await journalctl([
     "-u",
@@ -311,7 +326,7 @@ export interface UninstallReport {
   dataPath: string;
 }
 
-function assertDefaultDataDir(paths: PiImPaths): void {
+export function assertDefaultDataDir(paths: PiImPaths): void {
   if (paths.dataDir !== join(paths.agentDir, "im")) {
     throw new SystemdUnavailableError("systemd 安装和卸载只支持默认数据目录，请使用 <agentDir>/im");
   }
@@ -337,16 +352,17 @@ export async function serviceUninstall(options: ServiceCommandOptions): Promise<
     throw new SystemdUnavailableError("service uninstall 只支持交互式运行");
   }
 
-  await assertSystemdAvailable();
+  await assertSystemdAvailable(resolved.runSystemctl);
+  await assertNoLegacyUnit(resolved);
   const loaded = await assertOwnedLoadedUnit(resolved);
   const { agentDir, dataDir } = resolved.paths;
 
   assertUnitMatchesAgentDir(loaded.content, agentDir);
 
-  await requireSuccess(systemctl(["stop", resolved.unitName]), "stop");
-  await requireSuccess(systemctl(["disable", resolved.unitName]), "disable");
+  await requireSuccess(resolved.runSystemctl(["stop", resolved.unitName]), "stop");
+  await requireSuccess(resolved.runSystemctl(["disable", resolved.unitName]), "disable");
   await rm(loaded.path, { force: true });
-  await requireSuccess(systemctl(["daemon-reload"]), "daemon-reload");
+  await requireSuccess(resolved.runSystemctl(["daemon-reload"]), "daemon-reload");
 
   const confirm = options.confirm ?? defaultConfirm();
   const removeData = await confirm(`是否删除数据目录 ${dataDir}？默认保留`);
@@ -371,7 +387,7 @@ export async function removeImDataDir(dataDir: string): Promise<void> {
   await rm(dataDir, { recursive: true, force: true });
 }
 
-function defaultConfirm(): (question: string) => Promise<boolean> {
+export function defaultConfirm(): (question: string) => Promise<boolean> {
   return async (question) => {
     // 提示写入标准错误，标准输出只保留命令结果。
     const readline = createInterface({ input: process.stdin, output: process.stderr });
@@ -393,7 +409,7 @@ function defaultConfirm(): (question: string) => Promise<boolean> {
 export async function assertOwnedLoadedUnit(
   resolved: ResolvedServiceOptions,
 ): Promise<OwnedFragment> {
-  const properties = await queryUnit(resolved.unitName);
+  const properties = await queryUnit(resolved.unitName, resolved.runSystemctl);
 
   if (properties.loadState === "not-found") {
     throw new UnitNotInstalledError(`服务未安装：${resolved.unitName}（${resolved.unitPath}）`);
@@ -429,6 +445,22 @@ export async function assertOwnedOrAbsent(unitPath: string): Promise<void> {
 
     throw error;
   }
+}
+
+export async function assertNoLegacyUnit(resolved: ResolvedServiceOptions): Promise<void> {
+  const legacyPath = join(resolved.unitDir, LEGACY_UNIT_NAME);
+
+  try {
+    await lstat(legacyPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return;
+    }
+
+    throw error;
+  }
+
+  throw new SystemdUnavailableError(`检测到旧服务 ${LEGACY_UNIT_NAME}，请先运行 pi-botx migrate`);
 }
 
 async function requireSuccess(

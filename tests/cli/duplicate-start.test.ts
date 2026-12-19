@@ -49,7 +49,7 @@ describe("同一 agent directory 的重复启动", () => {
     state.close();
 
     await expect(startAgentRuntime({ agentDir: fixture.agentDir })).rejects.toThrow(
-      "已有 pi-im 进程在运行",
+      "已有 pi-botx 进程在运行",
     );
 
     // 第二个进程没有恢复队列：任务仍是 queued。
@@ -87,7 +87,7 @@ describe("同一 agent directory 的重复启动", () => {
 
     // 停止过程中进程锁仍被持有，第二个进程必须失败。
     await expect(startAgentRuntime({ agentDir: fixture.agentDir })).rejects.toThrow(
-      "已有 pi-im 进程在运行",
+      "已有 pi-botx 进程在运行",
     );
 
     await stopping;
