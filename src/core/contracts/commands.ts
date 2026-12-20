@@ -3,13 +3,10 @@
  * 保证两处展示的描述来自同一份定义。
  */
 const COMMAND_LIST = [
-  { name: "/help", description: "查看命令列表" },
-  { name: "/status", description: "查看当前会话与上下文状态" },
   { name: "/new", description: "新建会话" },
-  { name: "/stop", description: "停止当前回答" },
-  { name: "/steer", usage: "<文字>", description: "向当前回答补充说明" },
-  { name: "/compact", description: "压缩会话上下文" },
-  { name: "/preset", usage: "[id]", adminOnly: true, description: "查看或切换默认人格" },
+  { name: "/init", usage: "<描述>", adminOnly: true, description: "生成工作区 AGENTS.md" },
+  { name: "/status", description: "查看当前会话与上下文状态" },
+  { name: "/help", description: "查看命令列表" },
   {
     name: "/model",
     usage: "[provider/id|default]",
@@ -17,14 +14,17 @@ const COMMAND_LIST = [
     description: "查看或切换默认模型",
   },
   { name: "/workspace", usage: "[路径|default]", adminOnly: true, description: "查看或切换工作区" },
-  { name: "/init", usage: "<描述>", adminOnly: true, description: "生成工作区 AGENTS.md" },
+  { name: "/stop", description: "停止当前回答" },
+  { name: "/steer", usage: "<文字>", description: "向当前回答补充说明" },
   {
     name: "/job",
     usage: "<list|pause|resume|remove> [id]",
     adminOnly: true,
     description: "管理当前聊天的定时任务",
   },
+  { name: "/compact", description: "压缩会话上下文" },
   { name: "/history", usage: "[1-30]", description: "查看会话最近消息" },
+  { name: "/preset", usage: "[id]", adminOnly: true, description: "查看或切换默认人格" },
   {
     name: "/streaming",
     usage: "[on|off]",
