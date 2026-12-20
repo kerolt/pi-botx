@@ -5,7 +5,7 @@
 const COMMAND_LIST = [
   { name: "/help", description: "查看命令列表" },
   { name: "/status", description: "查看当前会话与上下文状态" },
-  { name: "/new", description: "解除绑定并新建会话" },
+  { name: "/new", description: "新建会话" },
   { name: "/stop", description: "停止当前回答" },
   { name: "/steer", usage: "<文字>", description: "向当前回答补充说明" },
   { name: "/compact", description: "压缩会话上下文" },
