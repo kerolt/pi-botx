@@ -196,7 +196,6 @@ function statusCard(services: CommandServices, bot: Bot, message: InboundMessage
       },
       { label: "上下文窗口", value: formatContextUsage(handle?.contextUsage) },
       { label: "工作区", value: workspace?.workspace ?? bot.workspace },
-      { label: "来源", value: workspace === undefined ? "Bot 默认" : "聊天工作区" },
     ],
     footer: "发送 /help 查看全部命令",
   });
@@ -742,7 +741,6 @@ async function workspaceCard(
       title: "工作区",
       fields: [
         { label: "当前工作区", value: override?.workspace ?? bot.workspace },
-        { label: "来源", value: override === undefined ? "Bot 默认" : "聊天工作区" },
         { label: "Bot 默认工作区", value: bot.workspace },
       ],
       footer: WORKSPACE_USAGE,

@@ -151,7 +151,7 @@ describe("控制命令", () => {
     expect(text).toContain("Bot：support-bot");
     expect(text).toContain("上下文窗口：未加载");
     expect(text).not.toContain("队列：");
-    expect(text).not.toContain("工作区来源：");
+    expect(text).not.toContain("来源：");
     expect(await readEvidence(testEnv)).toEqual([]);
   });
 
@@ -489,7 +489,7 @@ describe("/workspace", () => {
     });
   }
 
-  it("不带参数显示生效工作区、来源与用法", async () => {
+  it("不带参数显示生效工作区与用法", async () => {
     const testEnv = await setup();
 
     currentGateway().accept(command("/workspace", "evt_ws_show"));
@@ -498,7 +498,7 @@ describe("/workspace", () => {
     const text = notices().at(-1) ?? "";
 
     expect(text).toContain(`当前工作区：${testEnv.workspace}`);
-    expect(text).toContain("来源：Bot 默认");
+    expect(text).not.toContain("来源：");
     expect(text).toContain("用法：/workspace");
     // 输出必须使用真实换行，不能把转义符当正文打印。
     expect(text).not.toContain("\\n");
@@ -615,7 +615,7 @@ describe("/workspace", () => {
     }
 
     expect(turnText(status.turnId)).toContain(`工作区：${other}`);
-    expect(turnText(status.turnId)).toContain("来源：聊天工作区");
+    expect(turnText(status.turnId)).not.toContain("来源：");
 
     currentGateway().accept(command("/new", "evt_ws_status_new"));
     await currentGateway().drain();
@@ -661,7 +661,7 @@ describe("/workspace", () => {
     }
 
     expect(turnText(status.turnId)).toContain(`工作区：${other}`);
-    expect(turnText(status.turnId)).toContain("来源：聊天工作区");
+    expect(turnText(status.turnId)).not.toContain("来源：");
 
     currentGateway().accept(
       inbound({
@@ -693,7 +693,7 @@ describe("/workspace", () => {
     }
 
     expect(turnText(after.turnId)).toContain(`工作区：${testEnv.workspace}`);
-    expect(turnText(after.turnId)).toContain("来源：Bot 默认");
+    expect(turnText(after.turnId)).not.toContain("来源：");
   });
 
   it("会话忙碌时拒绝切换", async () => {
