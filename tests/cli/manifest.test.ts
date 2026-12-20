@@ -21,8 +21,8 @@ describe("包清单", () => {
     const manifest = readManifest();
 
     expect(manifest.name).toBe("@kerolt/pi-botx");
-    expect(await readPackageVersion()).toBe("1.0.0");
-    expect(manifest.version).toBe("1.0.0");
+    expect(await readPackageVersion()).toBe("1.0.1");
+    expect(manifest.version).toBe("1.0.1");
   });
 
   it("bin 指向构建后的 CLI 入口，产物只含 dist 与文档", async () => {

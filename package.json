@@ -1,6 +1,6 @@
 {
   "name": "@kerolt/pi-botx",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "通过 Pi SDK 与消息渠道连接的后台网关",
   "type": "module",
   "license": "MIT",
