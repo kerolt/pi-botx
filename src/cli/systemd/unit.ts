@@ -2,9 +2,9 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const UNIT_NAME = "pi-botx.service";
-export const OWNER = "pi-botx";
-export const OWNERSHIP_KEY = "X-PiBotx-Managed";
+export const UNIT_NAME = "pimo.service";
+export const OWNER = "pimo";
+export const OWNERSHIP_KEY = "X-Pimo-Managed";
 export const OWNERSHIP_MARKER = `# ${OWNERSHIP_KEY}=${OWNER}`;
 export const LEGACY_UNIT_NAME = "pi-im.service";
 export const LEGACY_OWNER = "pi-im";
@@ -96,7 +96,7 @@ export function escapeUnitPath(value: string): string {
 
 /** 生成带项目归属注释的用户服务单元。 */
 export function renderUnit(input: UnitInput): string {
-  const description = input.description ?? "Pi BotX gateway";
+  const description = input.description ?? "Pimo gateway";
   assertPrintable(description, "服务说明");
 
   return [

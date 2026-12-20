@@ -28,7 +28,7 @@ export async function acquireRunLock(dataDir: string): Promise<RunLock> {
     return { release };
   } catch (error) {
     if (errorCodeOf(error) === "ELOCKED") {
-      throw new ControlError(409, `已有 pi-botx 进程在运行：${dataDir}`);
+      throw new ControlError(409, `已有 pimo 进程在运行：${dataDir}`);
     }
 
     throw error;

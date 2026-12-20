@@ -1,10 +1,10 @@
-# pi-botx 整体架构
+# pimo 整体架构
 
 ## 边界
 
-`pi-botx` 是独立的后台网关命令。它通过 Pi SDK 管理会话，通过消息渠道适配器连接飞书。
+`pimo` 是独立的后台网关命令。它通过 Pi SDK 管理会话，通过消息渠道适配器连接飞书。
 
-普通 `pi` 与 `pi-botx` 共享 agent directory 中的模型、凭据、扩展、技能和 MCP 配置。两者使用独立的进程和会话目录。
+普通 `pi` 与 `pimo` 共享 agent directory 中的模型、凭据、扩展、技能和 MCP 配置。两者使用独立的进程和会话目录。
 
 ```mermaid
 flowchart TB
@@ -20,11 +20,11 @@ flowchart TB
     Events --> Delivery["出站与投递"]
     Delivery --> Adapter
 
-    CLI["pi-botx CLI"] --> Control["Unix Socket 控制服务"]
+    CLI["pimo CLI"] --> Control["Unix Socket 控制服务"]
     Control --> Gateway["Gateway"]
     Gateway --> Queue
     Gateway --> Router
-    systemd["systemd 用户服务"] --> Process["pi-botx run"]
+    systemd["systemd 用户服务"] --> Process["pimo run"]
     Process --> Gateway
 ```
 
@@ -90,7 +90,7 @@ src/
 ```mermaid
 sequenceDiagram
     participant Systemd
-    participant CLI as pi-botx run
+    participant CLI as pimo run
     participant Core as Gateway
     participant DB as SQLite
     participant Feishu as 飞书 Channel
@@ -184,11 +184,11 @@ botId + channel + tenantOrDomain + chatId + threadId
 
 运行时只加载 agent directory 中的全局 extensions、skills、prompts 和 MCP 配置。工作区加载 `AGENTS.md` 等上下文文件，项目本地扩展和技能保持关闭。
 
-`runtime.extensions` 与 `bots[].extensions` 进一步选择加载哪些扩展，详见 ADR 0025。两级清单都为空时不限制；只有一级非空时按该级加载；两级都非空时取并集并按入口去重。清单非空时只加载匹配的入口，被排除的扩展不执行；`codemode`、`tool_search` 与 `mcp` 三个内置扩展始终加载。清单在启动时用 Pi 的包管理器解析一次，修改配置后需要重启 `pi-botx`。
+`runtime.extensions` 与 `bots[].extensions` 进一步选择加载哪些扩展，详见 ADR 0025。两级清单都为空时不限制；只有一级非空时按该级加载；两级都非空时取并集并按入口去重。清单非空时只加载匹配的入口，被排除的扩展不执行；`codemode`、`tool_search` 与 `mcp` 三个内置扩展始终加载。清单在启动时用 Pi 的包管理器解析一次，修改配置后需要重启 `pimo`。
 
 ## 持久化
 
-`agentDir` 是 Pi 的共享目录，由 `PI_CODING_AGENT_DIR` 与 `--agent-dir` 控制。`dataDir` 是 pi-botx 自己的数据目录，默认 `<agentDir>/im`，由 `PI_IM_DATA_DIR` 与全局 `--data-dir` 控制。运行时由启动层把 `<dataDir>/sessions` 显式传给 `PiRuntime`。
+`agentDir` 是 Pi 的共享目录，由 `PI_CODING_AGENT_DIR` 与 `--agent-dir` 控制。`dataDir` 是 pimo 自己的数据目录，默认 `<agentDir>/im`，由 `PI_IM_DATA_DIR` 与全局 `--data-dir` 控制。运行时由启动层把 `<dataDir>/sessions` 显式传给 `PiRuntime`。
 
 | 数据 | 位置 |
 |---|---|
@@ -247,14 +247,14 @@ CLI 通过 Unix Domain Socket 发送 HTTP/JSON 请求。Socket 只允许当前�
 
 ## 构建与运行
 
-- 项目发布为 npm 包 `@kerolt/pi-botx`，使用全局安装，安装后的命令为 `pi-botx`，同时提供别名 `pbx`。
+- 项目发布为 npm 包 `@kerolt/pimo`，使用全局安装，安装后的命令为 `pimo`。
 - pnpm 管理依赖和脚本。
 - TypeScript 使用一个 `tsconfig.json`。
 - `tsc` 输出 ESM、source map 和类型声明。
 - Vitest 运行测试。
 - Biome 负责格式化和静态检查。
 - Node.js 24 执行 `dist/cli/index.js`。
-- systemd 用户服务在用户登录后执行 `pi-botx run`，不启用 linger。
+- systemd 用户服务在用户登录后执行 `pimo run`，不启用 linger。
 - journald 收集日志。
-- `pi-botx upgrade` 通过 npm 升级到最新稳定版并自动重启服务。旧安装通过 `pi-botx migrate` 移除旧服务与旧包。
+- `pimo upgrade` 通过 npm 升级到最新稳定版并自动重启服务。旧安装通过 `pimo migrate` 移除旧服务与旧包。
 - 启动时自动迁移数据库和配置，配置迁移前创建备份。

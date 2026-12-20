@@ -20,7 +20,7 @@ describe("包清单", () => {
   it("发布名与命令名分别声明", async () => {
     const manifest = readManifest();
 
-    expect(manifest.name).toBe("@kerolt/pi-botx");
+    expect(manifest.name).toBe("@kerolt/pimo");
     expect(await readPackageVersion()).toBe("1.0.1");
     expect(manifest.version).toBe("1.0.1");
   });
@@ -29,8 +29,7 @@ describe("包清单", () => {
     const pkg = await readPackageJson();
 
     expect(pkg.bin).toEqual({
-      "pi-botx": "dist/cli/index.js",
-      pbx: "dist/cli/index.js",
+      pimo: "dist/cli/index.js",
     });
     expect(pkg.files).toEqual(["dist", "README.md", "LICENSE"]);
     expect(pkg.publishConfig).toEqual({ access: "public" });

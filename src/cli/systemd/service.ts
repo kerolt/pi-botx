@@ -460,7 +460,7 @@ export async function assertNoLegacyUnit(resolved: ResolvedServiceOptions): Prom
     throw error;
   }
 
-  throw new SystemdUnavailableError(`检测到旧服务 ${LEGACY_UNIT_NAME}，请先运行 pi-botx migrate`);
+  throw new SystemdUnavailableError(`检测到旧服务 ${LEGACY_UNIT_NAME}，请先运行 pimo migrate`);
 }
 
 async function requireSuccess(

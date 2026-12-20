@@ -6,52 +6,52 @@
 
 | 命令 | 作用 |
 |---|---|
-| `pi-botx run` | 前台运行网关，供 systemd 和调试使用 |
-| `pi-botx start` | 启动已安装的 systemd 用户服务 |
-| `pi-botx stop` | 停止 systemd 用户服务 |
-| `pi-botx restart` | 重启 systemd 用户服务 |
-| `pi-botx status` | 查看进程、渠道、队列和会话状态 |
-| `pi-botx logs` | 查看 journald 中的最近日志 |
-| `pi-botx doctor` | 检查配置、凭据、权限、数据库和渠道连接 |
-| `pi-botx service install` | 生成、启用并启动 systemd 用户服务 |
-| `pi-botx service uninstall` | 交互确认后停止并移除服务，可选择删除数据 |
-| `pi-botx service status` | 查看 systemd 服务状态 |
-| `pi-botx migrate` | 从旧版 `pi-im` 迁移到 `pi-botx` |
-| `pi-botx upgrade` | 通过 npm 升级到最新稳定版并自动重启服务 |
+| `pimo run` | 前台运行网关，供 systemd 和调试使用 |
+| `pimo start` | 启动已安装的 systemd 用户服务 |
+| `pimo stop` | 停止 systemd 用户服务 |
+| `pimo restart` | 重启 systemd 用户服务 |
+| `pimo status` | 查看进程、渠道、队列和会话状态 |
+| `pimo logs` | 查看 journald 中的最近日志 |
+| `pimo doctor` | 检查配置、凭据、权限、数据库和渠道连接 |
+| `pimo service install` | 生成、启用并启动 systemd 用户服务 |
+| `pimo service uninstall` | 交互确认后停止并移除服务，可选择删除数据 |
+| `pimo service status` | 查看 systemd 服务状态 |
+| `pimo migrate` | 从旧版 `pi-im` 迁移到 `pimo` |
+| `pimo upgrade` | 通过 npm 升级到最新稳定版并自动重启服务 |
 
 `start`、`stop` 和 `restart` 只操作已安装的服务。服务不存在时直接报告错误。
 
 ### 升级
 
-`pi-botx upgrade` 读取本包版本后执行 `npm install --global @kerolt/pi-botx@latest`，安装成功后读取全局安装目录中的实际版本；如果 systemd 用户服务已安装就自动重启，未安装则跳过并说明。npm 非零退出码直接以非零退出码结束、输出 npm 的标准错误且不重启；重启失败同样非零退出，并说明服务已升级但重启失败。包名由包自身 `package.json` 的 `name` 字段决定，命令名始终是 `pi-botx`。
+`pimo upgrade` 读取本包版本后执行 `npm install --global @kerolt/pimo@latest`，安装成功后读取全局安装目录中的实际版本；如果 systemd 用户服务已安装就自动重启，未安装则跳过并说明。npm 非零退出码直接以非零退出码结束、输出 npm 的标准错误且不重启；重启失败同样非零退出，并说明服务已升级但重启失败。包名由包自身 `package.json` 的 `name` 字段决定，命令名始终是 `pimo`。
 
 `--dry-run` 只输出将要执行的 npm 命令与是否会重启，不执行安装、不联网、不重启。`--json` 时标准输出只写结果对象，npm 的实时输出写标准错误。升级不直接改数据库或配置：配置与状态库的迁移会在下次启动时自动完成。
 
 ### 从 pi-im 迁移
 
-旧包 `@kerolt/pi-im` 保持 0.10.0，`pi-im upgrade` 无法到达新包。新包提供 `pi-botx migrate`，`pbx migrate` 为同一入口。命令只支持交互运行，确认提示写标准错误，确认后按顺序执行：
+旧包 `@kerolt/pi-im` 保持 0.10.0，`pi-im upgrade` 无法到达新包。新包提供 `pimo migrate`。命令只支持交互运行，确认提示写标准错误，确认后按顺序执行：
 
 1. 检查旧单元 `pi-im.service`：读取管理器加载的单元路径并校验它是带 `X-PiIm-Managed=pi-im` 标记的普通文件；加载不存在时检查用户单元目录下的同名文件。符号链接、缺失标记或 agent directory 不一致时直接报错，不做任何改动。存在时停止、禁用并删除单元，再执行 `daemon-reload`。
 2. 检查全局包 `@kerolt/pi-im`：已安装时执行 `npm uninstall --global @kerolt/pi-im`，然后确认包已卸载且 PATH 中没有 `pi-im` 命令；未安装时跳过。
-3. 检查并安装 `pi-botx.service`：复用 `service install` 的校验与生成逻辑，带本项目新标记的单元允许覆盖，不带标记或为符号链接时拒绝。生成单元后启用并启动服务。
+3. 检查并安装 `pimo.service`：复用 `service install` 的校验与生成逻辑，带本项目新标记的单元允许覆盖，不带标记或为符号链接时拒绝。生成单元后启用并启动服务。
 
 每一步完成后才进入下一步，任一步失败直接以非零退出码结束，不自动回退，重复执行时已完成步骤报告跳过。命令不修改配置、不删除数据目录、不改变环境变量名称，输出旧单元与旧包的处理结果、新单元路径、服务状态与保留的数据目录。用户取消确认时输出“已取消迁移”且不产生副作用。
 
 ### 配置版本迁移
 
-加载配置时按 `schemaVersion` 处理：缺失视为 0；低于当前版本时先在同一个 `im` 目录写入 `config.json.bak-<ISO8601>`（权限 `0600`），再在配置锁内执行迁移函数链、校验并以原子写入回写，返回新配置与迁移报告；版本高于当前版本时直接报错并说明两个版本；迁移函数抛错或结果不合法时报错包含原版本、目标版本与原因，原文件不变且不保留本次备份与临时文件。已是当前版本时不创建备份，首次运行没有配置文件时返回默认配置。`pi-botx doctor` 的配置检查会报告当前版本与是否发生过迁移。
+加载配置时按 `schemaVersion` 处理：缺失视为 0；低于当前版本时先在同一个 `im` 目录写入 `config.json.bak-<ISO8601>`（权限 `0600`），再在配置锁内执行迁移函数链、校验并以原子写入回写，返回新配置与迁移报告；版本高于当前版本时直接报错并说明两个版本；迁移函数抛错或结果不合法时报错包含原版本、目标版本与原因，原文件不变且不保留本次备份与临时文件。已是当前版本时不创建备份，首次运行没有配置文件时返回默认配置。`pimo doctor` 的配置检查会报告当前版本与是否发生过迁移。
 
 服务在用户登录后自动启动，不启用 linger。`service uninstall` 只支持交互式运行，并在删除数据前要求确认。非交互环境直接失败。
 
 ### 单元生成与归属
 
-`service install` 将单元写入用户配置目录（`$XDG_CONFIG_HOME/systemd/user`，默认 `~/.config/systemd/user`）的 `pi-botx.service`。单元内容包括当前用户主目录、实际选中的 agent directory、解析后的 Node.js 与 CLI 入口绝对路径、`Restart=always`、`RestartSec=5`、`NoNewPrivileges=true` 与 `WantedBy=default.target`；路径按 systemd 路径转义（空格、`%`），命令与 Environment 按各自规则转义，含控制字符的值直接拒绝。写完后依次执行 `daemon-reload`、`enable`、`start`。
+`service install` 将单元写入用户配置目录（`$XDG_CONFIG_HOME/systemd/user`，默认 `~/.config/systemd/user`）的 `pimo.service`。单元内容包括当前用户主目录、实际选中的 agent directory、解析后的 Node.js 与 CLI 入口绝对路径、`Restart=always`、`RestartSec=5`、`NoNewPrivileges=true` 与 `WantedBy=default.target`；路径按 systemd 路径转义（空格、`%`），命令与 Environment 按各自规则转义，含控制字符的值直接拒绝。写完后依次执行 `daemon-reload`、`enable`、`start`。
 
-单元带注释形式的归属标记 `# X-PiBotx-Managed=pi-botx`。安装前读取管理器实际选中的 `FragmentPath`：目标文件缺少标记、或同名单元已从其他路径加载时拒绝覆盖；符号链接一律拒绝。`start`、`stop`、`restart` 与 `uninstall` 只操作 `FragmentPath` 指向的、带标记的普通单元文件。用户单元目录存在旧 `pi-im.service` 时，`service install`、`start`、`stop`、`restart` 与 `service uninstall` 直接报错并提示运行 `pi-botx migrate`。安装与卸载都不修改 linger，也不自动提权。
+单元带注释形式的归属标记 `# X-Pimo-Managed=pimo`。安装前读取管理器实际选中的 `FragmentPath`：目标文件缺少标记、或同名单元已从其他路径加载时拒绝覆盖；符号链接一律拒绝。`start`、`stop`、`restart` 与 `uninstall` 只操作 `FragmentPath` 指向的、带标记的普通单元文件。用户单元目录存在旧 `pi-im.service` 时，`service install`、`start`、`stop`、`restart` 与 `service uninstall` 直接报错并提示运行 `pimo migrate`。安装与卸载都不修改 linger，也不自动提权。
 
 `service status` 解析 `systemctl --user show` 的稳定字段，报告管理器实际使用的单元路径与归属判定，输出 `not_installed`、`running`、`stopped`、`activating`、`deactivating` 或 `failed`。`logs` 通过 `journalctl --user` 读取当前单元最近记录，`--lines` 控制数量；`journalctl` 非零退出码作为错误报告。
 
-`service uninstall` 非交互时在任何副作用前退出；交互模式先停止、禁用并删除单元，再询问是否删除选中服务所属的 `im` 数据目录，默认保留。确认提示写标准错误，JSON 结果只写标准输出。删除前校验单元声明的 agent directory 与当前选择一致，确认后删除整个 `im` 目录（包括 pi-botx 的会话与凭据），不会影响目录之外的共享 Pi 配置。
+`service uninstall` 非交互时在任何副作用前退出；交互模式先停止、禁用并删除单元，再询问是否删除选中服务所属的 `im` 数据目录，默认保留。确认提示写标准错误，JSON 结果只写标准输出。删除前校验单元声明的 agent directory 与当前选择一致，确认后删除整个 `im` 目录（包括 pimo 的会话与凭据），不会影响目录之外的共享 Pi 配置。
 
 ## 交互请求
 
@@ -75,7 +75,7 @@ Pi 扩展的 `ctx.ui.select`、`ctx.ui.confirm` 与 `ctx.ui.input` 会转成聊�
 
 `/status` 输出 Bot、人格、会话、状态、模型、上下文窗口与工作区。上下文窗口取会话当前的 `getContextUsage()`：尚未产生模型响应时显示“待统计 / 窗口大小”，会话未加载时显示“未加载”。
 
-`/preset` 不带参数返回当前默认人格与可用人格列表，当前项带标记；`/preset <id>` 仅 `access.admins` 中的发送者可用。切换时先在数据目录锁内读取 `config.json`、替换 `personaId`、校验并原子写入，写盘成功后才更新内存中的 Bot。人格不存在、与当前默认相同时只提示不写文件；配置文件缺失或其中没有该 Bot 时命令失败，提示用 `pi-botx service restart` 重启服务。新会话使用新人格，已绑定的会话沿用创建时的快照，`/new` 后生效。
+`/preset` 不带参数返回当前默认人格与可用人格列表，当前项带标记；`/preset <id>` 仅 `access.admins` 中的发送者可用。切换时先在数据目录锁内读取 `config.json`、替换 `personaId`、校验并原子写入，写盘成功后才更新内存中的 Bot。人格不存在、与当前默认相同时只提示不写文件；配置文件缺失或其中没有该 Bot 时命令失败，提示用 `pimo service restart` 重启服务。新会话使用新人格，已绑定的会话沿用创建时的快照，`/new` 后生效。
 
 `/model` 不带参数返回当前会话模型、Bot 默认模型与按 provider 分组的可用模型（每个 provider 最多 10 个，超出注明剩余数量；无可用模型时提示检查 Pi 的 `auth.json` 与 `models.json`）。`/model <provider>/<id>` 仅管理员可执行，格式错误只返回用法，模型未注册时返回不可用并附建议，与当前默认相同时不写文件；`/model default` 清除 `bot.model`。切换与 `/preset` 共用同一把数据目录锁与原子写入，先写配置文件再更新内存中的 Bot，新会话生效，当前会话需 `/new` 才切换。
 
@@ -89,7 +89,7 @@ Pi 扩展的 `ctx.ui.select`、`ctx.ui.confirm` 与 `ctx.ui.input` 会转成聊�
 
 渠道适配器在连接成功后把清单对账到 `/open-apis/application/v7/app_slash_commands`：缺少的创建，描述不同的更新，平台上有而清单没有的删除。`start()` 与运行期 `connect()` 都会触发，扫码新增 Bot 经 `POST /v1/reload` 连接时同样生效。面板提交的命令名不带前导斜杠。
 
-面板同步失败不影响消息收发，手打命令照旧执行；结果只写入渠道状态：成功时为 `commands`（新增、更新、删除与失败名单），失败时为 `commandPanelError`。`pi-botx status` 每个渠道多一行面板结果，`pi-botx bot connect` 成功输出后追加一行“命令面板：新增 N 条……”。
+面板同步失败不影响消息收发，手打命令照旧执行；结果只写入渠道状态：成功时为 `commands`（新增、更新、删除与失败名单），失败时为 `commandPanelError`。`pimo status` 每个渠道多一行面板结果，`pimo bot connect` 成功输出后追加一行“命令面板：新增 N 条……”。
 
 面板需要应用的 `application:app_slash_command:read` 与 `application:app_slash_command:write` 权限。扫码添加应用时确认页会预填这两项，选择已有应用时同样展示补齐差异；没有走扫码入口的应用由用户自行在开发者后台添加，没有权限时面板同步失败只写入 `commandPanelError`。
 
@@ -99,19 +99,19 @@ Pi 扩展的 `ctx.ui.select`、`ctx.ui.confirm` 与 `ctx.ui.input` 会转成聊�
 
 | 命令 | 作用 |
 |---|---|
-| `pi-botx bot list` | 列出机器人 |
-| `pi-botx bot show <id>` | 查看机器人配置 |
-| `pi-botx bot add` | 扫码添加机器人；同一应用再次扫码时改写已绑定 Bot 的凭据 |
-| `pi-botx bot remove <id>` | 移除机器人 |
-| `pi-botx bot connect <id>` | 运行期连接该 Bot 的渠道 |
-| `pi-botx bot disconnect <id>` | 运行期断开该 Bot 的渠道 |
-| `pi-botx bot test <id>` | 用真实凭据与网络检查连接 |
+| `pimo bot list` | 列出机器人 |
+| `pimo bot show <id>` | 查看机器人配置 |
+| `pimo bot add` | 扫码添加机器人；同一应用再次扫码时改写已绑定 Bot 的凭据 |
+| `pimo bot remove <id>` | 移除机器人 |
+| `pimo bot connect <id>` | 运行期连接该 Bot 的渠道 |
+| `pimo bot disconnect <id>` | 运行期断开该 Bot 的渠道 |
+| `pimo bot test <id>` | 用真实凭据与网络检查连接 |
 
 Bot 配置包含渠道、凭据引用、默认 PersonaPreset、模型、工作区、访问策略和忙碌策略。
 
 `bot connect / disconnect / test` 都只通过控制服务执行，控制服务未运行时直接报错并提示先启动服务。
 
-`connect` 在已连接时返回当前状态，不重复创建适配器；`disconnect` 在未连接时幂等返回未连接状态，不应影响其他 Bot。两者返回 `{ botId, state, detail?, commands?, commandPanelError?, updatedAt }`，`/v1/status` 与 `pi-botx status` 的渠道列表随连接状态变化。`connect` 成功后面板同步结果随响应返回，`--json` 输出同一对象。
+`connect` 在已连接时返回当前状态，不重复创建适配器；`disconnect` 在未连接时幂等返回未连接状态，不应影响其他 Bot。两者返回 `{ botId, state, detail?, commands?, commandPanelError?, updatedAt }`，`/v1/status` 与 `pimo status` 的渠道列表随连接状态变化。`connect` 成功后面板同步结果随响应返回，`--json` 输出同一对象。
 
 错误分类：Bot 不存在 404；Bot 停用、渠道工厂未注册、缺少凭据 409；平台调用失败 502。`bot test` 使用最小权限接口（读取机器人自身信息）做一次真实调用，成功返回 `{ ok: true, detail }`；失败作为 502 返回平台错误码与说明，CLI 退出码非零。
 
@@ -121,11 +121,11 @@ Bot 配置包含渠道、凭据引用、默认 PersonaPreset、模型、工作�
 
 | 命令 | 作用 |
 |---|---|
-| `pi-botx persona list` | 列出人格 |
-| `pi-botx persona show <id>` | 查看人格 |
-| `pi-botx persona create` | 创建人格 |
-| `pi-botx persona update <id>` | 修改人格 |
-| `pi-botx persona remove <id>` | 删除人格 |
+| `pimo persona list` | 列出人格 |
+| `pimo persona show <id>` | 查看人格 |
+| `pimo persona create` | 创建人格 |
+| `pimo persona update <id>` | 修改人格 |
+| `pimo persona remove <id>` | 删除人格 |
 
 `persona` 是 CLI 名称，飞书聊天命令使用 `/preset` 和 `/persona` 两个别名。
 
@@ -133,12 +133,12 @@ Bot 配置包含渠道、凭据引用、默认 PersonaPreset、模型、工作�
 
 | 命令 | 作用 |
 |---|---|
-| `pi-botx session list` | 列出聊天会话绑定 |
-| `pi-botx session show <id>` | 查看会话和绑定详情 |
-| `pi-botx session bind` | 把聊天绑定到已有 Pi Session |
-| `pi-botx session unbind` | 解除聊天绑定 |
+| `pimo session list` | 列出聊天会话绑定 |
+| `pimo session show <id>` | 查看会话和绑定详情 |
+| `pimo session bind` | 把聊天绑定到已有 Pi Session |
+| `pimo session unbind` | 解除聊天绑定 |
 
-`pi-botx session bind --bot <id> --chat <chatId> [--thread <threadId>] [--tenant <tenantOrDomain>] --session <path>` 把一个聊天绑定到已有的 Pi 会话文件；`pi-botx session unbind` 用同样的目标参数解除绑定。两者都支持 `--json`，且只通过控制服务执行，控制服务未运行时直接报错并提示先启动服务。
+`pimo session bind --bot <id> --chat <chatId> [--thread <threadId>] [--tenant <tenantOrDomain>] --session <path>` 把一个聊天绑定到已有的 Pi 会话文件；`pimo session unbind` 用同样的目标参数解除绑定。两者都支持 `--json`，且只通过控制服务执行，控制服务未运行时直接报错并提示先启动服务。
 
 校验顺序：Bot 不存在 404、Bot 停用 409；会话文件必须是绝对路径、存在的普通可读文件，且首行是 `type` 为 `session` 的 JSON 记录，否则 400 并附路径；目标已有不同会话文件 409；会话文件已被其他聊天绑定 409。目标已有相同文件的绑定时视为幂等成功，不新增记录。`tenantOrDomain` 缺省时按 botId、chatId 与可选 threadId 从现有绑定推导，找不到或多个取值时 400，要求显式传入。
 
@@ -148,15 +148,15 @@ Bot 配置包含渠道、凭据引用、默认 PersonaPreset、模型、工作�
 
 | 命令 | 作用 |
 |---|---|
-| `pi-botx job list [--bot <id>]` | 列出定时任务 |
-| `pi-botx job show <id>` | 查看任务定义与调度位置 |
-| `pi-botx job add` | 创建任务，需要 `--bot`、`--chat`、`--title`、`--expression`，内容用 `--prompt-file` 或 `--command` 提供 |
-| `pi-botx job update <id>` | 修改标题、内容、模型、日程、时区、补跑窗口或投递形式 |
-| `pi-botx job remove <id>` | 删除任务与运行记录 |
-| `pi-botx job pause <id>` | 暂停任务 |
-| `pi-botx job resume <id>` | 恢复任务并按当前时间重算下次执行 |
-| `pi-botx job run <id>` | 立即执行一次，不改变下次执行时间 |
-| `pi-botx job history <id>` | 查看最近运行记录与任务会话文件 |
+| `pimo job list [--bot <id>]` | 列出定时任务 |
+| `pimo job show <id>` | 查看任务定义与调度位置 |
+| `pimo job add` | 创建任务，需要 `--bot`、`--chat`、`--title`、`--expression`，内容用 `--prompt-file` 或 `--command` 提供 |
+| `pimo job update <id>` | 修改标题、内容、模型、日程、时区、补跑窗口或投递形式 |
+| `pimo job remove <id>` | 删除任务与运行记录 |
+| `pimo job pause <id>` | 暂停任务 |
+| `pimo job resume <id>` | 恢复任务并按当前时间重算下次执行 |
+| `pimo job run <id>` | 立即执行一次，不改变下次执行时间 |
+| `pimo job history <id>` | 查看最近运行记录与任务会话文件 |
 
 `add` 与 `update` 的 `--expression` 接受五段 cron 或带时区标记的 ISO 时间点；`--timezone` 省略时使用 `runtime.jobs.defaultTimezone`。`--thread` 指定话题，`--tenant` 省略时按已有会话绑定推导。`--delivery` 取 `markdown`（默认）或 `card`；`card` 把结果发成渠道卡片，首个 Markdown 标题行做卡片标题，其余正文按段落切开，渠道不支持卡片时本次运行判为失败。命令通过控制服务执行，控制服务未运行时直接报错。
 
@@ -168,20 +168,20 @@ Bot 配置包含渠道、凭据引用、默认 PersonaPreset、模型、工作�
 
 | 命令 | 输入 |
 |---|---|
-| `pi-botx persona create --file <md>` | Markdown Frontmatter |
-| `pi-botx persona update <id> --file <md>` | Markdown Frontmatter，ID 必须与目标一致 |
+| `pimo persona create --file <md>` | Markdown Frontmatter |
+| `pimo persona update <id> --file <md>` | Markdown Frontmatter，ID 必须与目标一致 |
 
 Bot 的完整定义只存在于 `config.json`，CLI 不接收 Bot 定义文件与凭据文件。模型、工作区、访问策略这类字段由 agent 直接编辑 `config.json`，再调用 `POST /v1/reload` 应用。
 
 配置和人格以原子替换方式写入，同一数据目录的写命令通过配置锁串行执行。进程异常退出后，配置锁可在过期时回收。空目录可以直接完成首次配置。扫码添加与重绑会写入新凭据值，并调用 `POST /v1/reload` 让运行中的服务立即加载；写入后凭据文件保持 `0600`。
 
-写命令修改持久配置，由下一次 `pi-botx run` 加载生效；`POST /v1/reload` 立即合入新 Bot、新人格与配置改动，渠道定义或凭据变化时重建连接。`list` 与 `show` 优先查询运行中的控制服务，仅当控制服务未运行时读取磁盘配置，因此可以在启动前完成首次配置与核验。
+写命令修改持久配置，由下一次 `pimo run` 加载生效；`POST /v1/reload` 立即合入新 Bot、新人格与配置改动，渠道定义或凭据变化时重建连接。`list` 与 `show` 优先查询运行中的控制服务，仅当控制服务未运行时读取磁盘配置，因此可以在启动前完成首次配置与核验。
 
 ## 主动投递
 
 | 命令 | 作用 |
 |---|---|
-| `pi-botx send` | 通过运行中的服务向指定聊天主动发送消息 |
+| `pimo send` | 通过运行中的服务向指定聊天主动发送消息 |
 
 参数：`--bot <id>` 与 `--chat <chatId>` 必填；`--thread <threadId>`、`--tenant <tenantOrDomain>` 可选；`--text <text>` 与 `--text-file <path>` 二选一，也可以都不给而只发附件；`--image <path>` 与 `--file <path>` 可重复；`--json` 输出 `messageId` 与目标字段。
 
@@ -195,12 +195,12 @@ Bot 的完整定义只存在于 `config.json`，CLI 不接收 Bot 定义文件�
 
 ## Bot onboarding 与工作区
 
-`pi-botx bot add` 进入渠道 onboarding。当前注册表提供 `feishu`，终端展示二维码和注册链接，扫码后由官方 SDK 的确认页创建新应用或选择已有应用，返回所选应用的 `appId`、`appSecret` 与扫码用户 `open_id`。选择已有应用时，确认页展示本次 `addons` 带来的权限、事件与回调差异，由用户重新授权。扫码用户会写入 `admins` 和 `directUsers`。
+`pimo bot add` 进入渠道 onboarding。当前注册表提供 `feishu`，终端展示二维码和注册链接，扫码后由官方 SDK 的确认页创建新应用或选择已有应用，返回所选应用的 `appId`、`appSecret` 与扫码用户 `open_id`。选择已有应用时，确认页展示本次 `addons` 带来的权限、事件与回调差异，由用户重新授权。扫码用户会写入 `admins` 和 `directUsers`。
 
 选中的应用已经绑定过 Bot 时，凭据里的 `appId` 与扫码结果一致，`bot add` 走重绑：把新凭据写到那个 Bot 的凭据引用上，把扫码人补进白名单，然后用 `POST /v1/reload` 重建连接。没有匹配的 Bot 时才进入新建流程。
 
 新建走终端交互：`--channel` 选择渠道，`--bot-id`、`--name`、`--persona` 跳过对应的提问，`--workspace` 覆盖默认工作区。新 Bot 默认工作区为 `PI_IM_WORKSPACE`、`$HOME/.pi/im`，运行期工作区覆盖由聊天命令 `/workspace` 写入状态库。
 
-共享 Pi 目录继续由 `PI_CODING_AGENT_DIR` 和 `--agent-dir` 控制。pi-botx 数据目录由 `PI_IM_DATA_DIR` 和全局 `--data-dir` 控制，默认是 `<agentDir>/im`。服务安装和卸载要求使用默认数据目录。
+共享 Pi 目录继续由 `PI_CODING_AGENT_DIR` 和 `--agent-dir` 控制。pimo 数据目录由 `PI_IM_DATA_DIR` 和全局 `--data-dir` 控制，默认是 `<agentDir>/im`。服务安装和卸载要求使用默认数据目录。
 
 `POST /v1/reload` 会读取配置、凭据和人格目录，合入新 Bot、新人格与配置改动；已存在 Bot 的定义被替换，渠道定义或凭据变化时重建连接，失败会写入响应结果。`/workspace`、`/new` 和 `session unbind` 会管理聊天工作区覆盖。会话列表和状态输出包含当前工作区。

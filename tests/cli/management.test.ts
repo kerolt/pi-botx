@@ -44,7 +44,7 @@ async function cli(...args: string[]): Promise<CliRun> {
     stderr: (text) => err.push(text),
   };
 
-  const code = await runCli(["node", "pi-botx", "--agent-dir", paths.agentDir, ...args], io);
+  const code = await runCli(["node", "pimo", "--agent-dir", paths.agentDir, ...args], io);
 
   return { code, stdout: out.join("\n"), stderr: err.join("\n") };
 }
@@ -415,7 +415,7 @@ describe("全局 --data-dir", () => {
     const code = await runCli(
       [
         "node",
-        "pi-botx",
+        "pimo",
         "--agent-dir",
         paths.agentDir,
         "--data-dir",

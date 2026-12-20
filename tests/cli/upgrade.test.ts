@@ -48,7 +48,7 @@ describe("升级结果输出", () => {
   it("用旧版本到新版本的形式报告，并带重启结果", () => {
     const report: UpgradeReport = {
       previousVersion: "0.4.0",
-      command: "npm install --global @kerolt/pi-botx@latest",
+      command: "npm install --global @kerolt/pimo@latest",
       dryRun: false,
       serviceInstalled: true,
       willRestart: true,
@@ -62,7 +62,7 @@ describe("升级结果输出", () => {
   it("未安装服务时说明跳过重启", () => {
     const report: UpgradeReport = {
       previousVersion: "0.4.0",
-      command: "npm install --global @kerolt/pi-botx@latest",
+      command: "npm install --global @kerolt/pimo@latest",
       dryRun: false,
       serviceInstalled: false,
       willRestart: false,
@@ -77,14 +77,14 @@ describe("升级结果输出", () => {
   });
 });
 
-describe("pi-botx upgrade --dry-run", () => {
+describe("pimo upgrade --dry-run", () => {
   it("非 JSON 输出升级命令与重启计划", async () => {
     const { io, stdout } = captureIo();
 
     await upgradeCommand({ paths, json: false, dryRun: true, io });
 
     const text = stdout.join("\n");
-    expect(text).toContain("npm install --global @kerolt/pi-botx@latest");
+    expect(text).toContain("npm install --global @kerolt/pimo@latest");
     expect(text).toMatch(/未安装用户服务，跳过重启|将会重启已安装的用户服务/);
   });
 
@@ -97,7 +97,7 @@ describe("pi-botx upgrade --dry-run", () => {
     const report = JSON.parse(stdout.join("\n")) as UpgradeReport;
     expect(report).toEqual({
       previousVersion: await readPackageVersion(),
-      command: "npm install --global @kerolt/pi-botx@latest",
+      command: "npm install --global @kerolt/pimo@latest",
       dryRun: true,
       serviceInstalled: report.serviceInstalled,
       willRestart: report.serviceInstalled,

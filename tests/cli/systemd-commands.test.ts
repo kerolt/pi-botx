@@ -65,7 +65,7 @@ describe("只读状态查询（真实 systemctl）", () => {
 describe("卸载的交互约束", () => {
   it("非交互环境在写入或删除前退出", async () => {
     const unitPath = join(root, MISSING_UNIT);
-    await writeFile(unitPath, "[Unit]\nX-PiBotx-Managed=pi-botx\n", "utf8");
+    await writeFile(unitPath, "[Unit]\nX-Pimo-Managed=pimo\n", "utf8");
 
     await expect(serviceUninstall({ ...options(), interactive: false })).rejects.toThrow(
       "service uninstall 只支持交互式运行",
@@ -73,7 +73,7 @@ describe("卸载的交互约束", () => {
 
     // 单元文件仍然存在，说明没有任何副作用。
     const { readFile } = await import("node:fs/promises");
-    expect(await readFile(unitPath, "utf8")).toContain("X-PiBotx-Managed=pi-botx");
+    expect(await readFile(unitPath, "utf8")).toContain("X-Pimo-Managed=pimo");
   });
 
   it("交互模式下遇到未安装服务也直接报错", async () => {

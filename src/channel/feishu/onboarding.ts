@@ -28,8 +28,8 @@ export const feishuOnboarding: ChannelOnboarding = {
     // 不传 createOnly，落地页同时提供创建新应用与选择已有应用两个入口。
     const registration = await registerApp({
       signal,
-      source: "pi-botx",
-      appPreset: { name: "Pi BotX 机器人", desc: "通过 pi-botx 接入的消息机器人" },
+      source: "pimo",
+      appPreset: { name: "Pimo 机器人", desc: "通过 pimo 接入的消息机器人" },
       addons: {
         preset: true,
         scopes: { tenant: [...FEISHU_TENANT_SCOPES] },

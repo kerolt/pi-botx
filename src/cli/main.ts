@@ -61,8 +61,8 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
   });
 
   program
-    .name("pi-botx")
-    .description("pi-botx 网关与控制命令")
+    .name("pimo")
+    .description("pimo 网关与控制命令")
     .version(CLI_VERSION)
     .option("--agent-dir <dir>", "覆盖 PI_CODING_AGENT_DIR")
     .option("--data-dir <dir>", "覆盖 PI_IM_DATA_DIR");
@@ -162,7 +162,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
 
   program
     .command("migrate")
-    .description("从旧版 pi-im 迁移到 pi-botx")
+    .description("从旧版 pi-im 迁移到 pimo")
     .action(async (options: CommonOptions) => {
       const { migrateCommand } = await import("./commands/service.ts");
 
@@ -171,7 +171,7 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
 
   program
     .command("upgrade")
-    .description("升级全局安装的 pi-botx")
+    .description("升级全局安装的 pimo")
     .option("--dry-run", "只输出将要执行的命令与重启计划")
     .option("--json", "JSON 输出")
     .action(async (options: CommonOptions & { dryRun?: boolean }) => {

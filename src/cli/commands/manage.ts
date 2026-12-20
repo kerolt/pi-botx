@@ -128,7 +128,7 @@ async function reportReload(options: { io: CliIo; socketPath?: string }): Promis
   } catch (error) {
     if (!isControlUnavailable(error)) throw error;
 
-    options.io.stdout("配置已写入，请执行 pi-botx start 或 pi-botx run 载入新 Bot。");
+    options.io.stdout("配置已写入，请执行 pimo start 或 pimo run 载入新 Bot。");
     return;
   }
 
@@ -286,5 +286,5 @@ function emit(options: MutationCommandOptions, result: MutationResult): void {
     ["人格文件", result.filePath],
     ["凭据文件", result.credentialsPath],
   ]);
-  options.io.stdout("修改已写入持久配置，下次 pi-botx run 启动时生效。");
+  options.io.stdout("修改已写入持久配置，下次 pimo run 启动时生效。");
 }

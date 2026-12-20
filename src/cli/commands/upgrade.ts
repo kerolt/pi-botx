@@ -68,7 +68,7 @@ export async function upgradeCommand(options: UpgradeOptions): Promise<void> {
       restarted = true;
     } catch (error) {
       throw new UpgradeError(
-        `服务已升级到 ${newVersion}，但重启失败：${messageOf(error)}。请手动执行 pi-botx restart`,
+        `服务已升级到 ${newVersion}，但重启失败：${messageOf(error)}。请手动执行 pimo restart`,
       );
     }
   }

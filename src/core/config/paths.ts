@@ -7,9 +7,9 @@ export const DATA_DIR_ENV = "PI_IM_DATA_DIR";
 export const WORKSPACE_ENV = "PI_IM_WORKSPACE";
 
 export interface PiImPaths {
-  /** Pi 的 agent directory，普通 `pi` 与 `pi-botx` 共享。 */
+  /** Pi 的 agent directory，普通 `pi` 与 `pimo` 共享。 */
   agentDir: string;
-  /** `pi-botx` 的独立数据目录。 */
+  /** `pimo` 的独立数据目录。 */
   dataDir: string;
   defaultWorkspace: string;
   configPath: string;

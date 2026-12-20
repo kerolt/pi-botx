@@ -19,7 +19,13 @@ import {
   type SystemdRunner,
   systemctl,
 } from "./systemctl.ts";
-import { LEGACY_OWNER, LEGACY_OWNERSHIP_KEY, LEGACY_UNIT_NAME, resolveUnitDir } from "./unit.ts";
+import {
+  LEGACY_OWNER,
+  LEGACY_OWNERSHIP_KEY,
+  LEGACY_UNIT_NAME,
+  resolveUnitDir,
+  UNIT_NAME,
+} from "./unit.ts";
 
 export const LEGACY_PACKAGE_NAME = "@kerolt/pi-im";
 export const LEGACY_COMMAND_NAME = "pi-im";
@@ -72,7 +78,7 @@ export async function migrateService(options: MigrateOptions): Promise<MigrateRe
 
   const confirm = options.confirm ?? defaultConfirm();
   const proceed = await confirm(
-    `将停止并移除旧服务 ${LEGACY_UNIT_NAME}，卸载全局包 ${LEGACY_PACKAGE_NAME}，并安装启动 pi-botx.service。数据目录保留。是否继续？`,
+    `将停止并移除旧服务 ${LEGACY_UNIT_NAME}，卸载全局包 ${LEGACY_PACKAGE_NAME}，并安装启动 ${UNIT_NAME}。数据目录保留。是否继续？`,
   );
 
   if (!proceed) {

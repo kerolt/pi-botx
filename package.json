@@ -1,17 +1,17 @@
 {
-  "name": "@kerolt/pi-botx",
+  "name": "@kerolt/pimo",
   "version": "1.0.1",
   "description": "通过 Pi SDK 与消息渠道连接的后台网关",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kerolt/pi-botx.git"
+    "url": "git+https://github.com/kerolt/pimo.git"
   },
   "bugs": {
-    "url": "https://github.com/kerolt/pi-botx/issues"
+    "url": "https://github.com/kerolt/pimo/issues"
   },
-  "homepage": "https://github.com/kerolt/pi-botx#readme",
+  "homepage": "https://github.com/kerolt/pimo#readme",
   "publishConfig": {
     "access": "public"
   },
@@ -20,8 +20,7 @@
   },
   "packageManager": "pnpm@12.6.0",
   "bin": {
-    "pi-botx": "dist/cli/index.js",
-    "pbx": "dist/cli/index.js"
+    "pimo": "dist/cli/index.js"
   },
   "files": [
     "dist",

@@ -62,7 +62,7 @@ describe("单元生成", () => {
     expect(content).toContain("RestartSec=5");
     expect(content).toContain("NoNewPrivileges=true");
     expect(content).toContain("WantedBy=default.target");
-    expect(ownershipOf(content)).toBe("pi-botx");
+    expect(ownershipOf(content)).toBe("pimo");
   });
 
   it("转义含空格的路径与参数", () => {
@@ -91,9 +91,9 @@ describe("单元生成", () => {
   });
 
   it("归属标记使用注释形式并可读回", () => {
-    expect(ownershipOf(`${OWNERSHIP_MARKER}\n`)).toBe("pi-botx");
-    expect(ownershipOf("# X-PiBotx-Managed=other\n")).toBe("other");
-    expect(ownershipOf("X-PiBotx-Managed=pi-botx\n")).toBe("pi-botx");
+    expect(ownershipOf(`${OWNERSHIP_MARKER}\n`)).toBe("pimo");
+    expect(ownershipOf("# X-Pimo-Managed=other\n")).toBe("other");
+    expect(ownershipOf("X-Pimo-Managed=pimo\n")).toBe("pimo");
     expect(ownershipOf("Description=无标记\n")).toBeUndefined();
   });
 

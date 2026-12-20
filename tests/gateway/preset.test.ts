@@ -396,7 +396,7 @@ describe("/preset 切换人格", () => {
 
     const turn = testEnv.state.turns.find(failed.turnId);
     expect(turn?.state).toBe("failed");
-    expect(turn?.error).toContain("pi-botx service restart");
+    expect(turn?.error).toContain("pimo service restart");
     expect((await readConfig()).bots).toEqual([]);
 
     const next = currentGateway().accept(
@@ -437,7 +437,7 @@ describe("/preset 切换人格", () => {
 
     const turn = testEnv.state.turns.find(failed.turnId);
     expect(turn?.state).toBe("failed");
-    expect(turn?.error).toContain("pi-botx service restart");
+    expect(turn?.error).toContain("pimo service restart");
     expect(currentBot().personaId).toBe(defaultPersona.id);
   });
 });

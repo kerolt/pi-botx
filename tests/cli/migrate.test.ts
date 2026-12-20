@@ -41,7 +41,7 @@ let stderr: string[];
 let io: CliIo;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-botx-migrate-"));
+  root = await mkdtemp(join(tmpdir(), "pimo-migrate-"));
   agentDir = join(root, "agent");
   stdout = [];
   stderr = [];
@@ -206,7 +206,7 @@ function options(
     unitDir: root,
     homeDir: root,
     nodeExecutable: "/usr/bin/node",
-    cliEntry: "/opt/pi-botx/dist/cli/index.js",
+    cliEntry: "/opt/pimo/dist/cli/index.js",
     interactive: true,
     confirm: async () => true,
     systemctl: systemd.run,
@@ -421,9 +421,9 @@ describe("从 pi-im 迁移", () => {
         unitDir: root,
         homeDir: root,
         nodeExecutable: "/usr/bin/node",
-        cliEntry: "/opt/pi-botx/dist/cli/index.js",
+        cliEntry: "/opt/pimo/dist/cli/index.js",
         systemctl: systemd.run,
       }),
-    ).rejects.toThrow("请先运行 pi-botx migrate");
+    ).rejects.toThrow("请先运行 pimo migrate");
   });
 });

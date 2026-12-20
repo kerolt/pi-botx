@@ -31,7 +31,7 @@ export async function sendCommand(options: SendCommandOptions): Promise<void> {
   } catch (error) {
     if (isControlUnavailable(error)) {
       throw new CliError(
-        `控制服务未运行（${options.socketPath}），请先启动服务：pi-botx start 或 pi-botx run`,
+        `控制服务未运行（${options.socketPath}），请先启动服务：pimo start 或 pimo run`,
         { code: "control_unavailable" },
       );
     }
