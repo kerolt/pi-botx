@@ -244,7 +244,7 @@ describe("渠道能力与投递判断", () => {
         request: { ...request, input },
         target: request.target,
         capabilities: adapter.capabilities,
-        fallbackText: "请回答",
+        text: "请回答",
       });
 
       expect(delivery.kind).toBe("card");
@@ -270,7 +270,7 @@ describe("渠道能力与投递判断", () => {
         request,
         target: request.target,
         capabilities: plain.capabilities,
-        fallbackText: "需要你回答：是否继续部署？",
+        text: "需要你回答：是否继续部署？",
       }),
     ).toEqual({ kind: "text", text: "需要你回答：是否继续部署？" });
   });
@@ -288,7 +288,7 @@ describe("渠道能力与投递判断", () => {
         media: { image: true, file: true },
         interactions: [],
       },
-      fallbackText: "需要你回答：是否继续部署？",
+      text: "需要你回答：是否继续部署？",
     });
 
     expect(delivery).toEqual({ kind: "text", text: "需要你回答：是否继续部署？" });

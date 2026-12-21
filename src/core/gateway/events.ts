@@ -1,26 +1,29 @@
-import type { CardBlock } from "../contracts/blocks.ts";
 import type { InteractionRequest } from "../contracts/interaction.ts";
+import type { StructuredReply } from "../contracts/reply.ts";
 import type { DeliveryTarget } from "../contracts/target.ts";
 import type { RuntimeEvent } from "../runtime/events.ts";
 
 export type TurnTerminalState = "succeeded" | "failed" | "cancelled";
+
+/** 提示内容：纯文本或结构化回复，由投递层决定最终形态。 */
+export type NoticeContent =
+  | { kind: "text"; text: string }
+  | { kind: "reply"; reply: StructuredReply };
 
 /** 网关对外事件。运行时事件附带 turnId 与 targetKey 后输出。 */
 export type GatewayEvent =
   | { type: "turn_started"; turnId: string; targetKey: string; botId: string }
   | { type: "turn_event"; turnId: string; targetKey: string; event: RuntimeEvent }
   /**
-   * 命令回合的卡片回复。流式渠道不为此类回合创建流，
-   * 投递层直接发送整张卡片。
+   * 命令回合的结构化回复。流式渠道不为此类回合创建流，
+   * 投递层按渠道能力渲染为卡片或文本后直接发送。
    */
   | {
-      type: "turn_card";
+      type: "turn_reply";
       turnId: string;
       targetKey: string;
       botId: string;
-      card: CardBlock;
-      /** 渠道不支持卡片时使用的纯文本。 */
-      fallbackText: string;
+      reply: StructuredReply;
     }
   | {
       type: "turn_finished";
@@ -35,9 +38,7 @@ export type GatewayEvent =
       botId: string;
       targetKey: string;
       target: DeliveryTarget;
-      text: string;
-      /** 命令卡片，渠道不支持卡片时发送 `text`。 */
-      card?: CardBlock;
+      content: NoticeContent;
       turnId?: string;
       replyToMessageId?: string;
     }
@@ -52,7 +53,7 @@ export type GatewayEvent =
       target: DeliveryTarget;
       request: InteractionRequest;
       /** 渠道不支持卡片时使用的纯文本提问。 */
-      fallbackText: string;
+      text: string;
       turnId?: string;
       replyToMessageId?: string;
     };

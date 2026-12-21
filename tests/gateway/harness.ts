@@ -7,9 +7,9 @@ import type { PiImConfig } from "../../src/core/config/schema.ts";
 import { writePiImConfigAtomic } from "../../src/core/config/store.ts";
 import type { InboundMessage } from "../../src/core/contracts/message.ts";
 import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { renderTextBlock } from "../../src/core/delivery/reply-render.ts";
 import type { Bot } from "../../src/core/domain/bot.ts";
 import type { PersonaPreset } from "../../src/core/domain/persona.ts";
-import { cardToText } from "../../src/core/gateway/cards.ts";
 import type { GatewayEvent } from "../../src/core/gateway/events.ts";
 import { Gateway } from "../../src/core/gateway/gateway.ts";
 import type { InboundAcceptance, TurnAcceptance } from "../../src/core/gateway/inbound.ts";
@@ -59,7 +59,7 @@ export interface GatewayTestEnvOptions {
   modelsJson?: unknown;
 }
 
-/** 回合回复的展示文本：命令卡片展开为文本，模型输出取增量。 */
+/** 回合回复的展示文本：结构化回复展开为文本，模型输出取增量。 */
 export function replyTextOf(events: readonly GatewayEvent[], turnId: string): string {
   const parts: string[] = [];
 
@@ -70,8 +70,8 @@ export function replyTextOf(events: readonly GatewayEvent[], turnId: string): st
       }
     }
 
-    if (event.type === "turn_card" && event.turnId === turnId) {
-      parts.push(cardToText(event.card));
+    if (event.type === "turn_reply" && event.turnId === turnId) {
+      parts.push(renderTextBlock(event.reply, true).text);
     }
   }
 

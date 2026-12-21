@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { resolveWorkspacePath } from "../config/paths.ts";
 import type { PiImConfig } from "../config/schema.ts";
 import { isMissingPath } from "../config/store.ts";
-import type { CardBlock } from "../contracts/blocks.ts";
 import {
   COMMAND_NAMES,
   COMMAND_SPECS,
@@ -11,6 +10,7 @@ import {
   type CommandSpec,
 } from "../contracts/commands.ts";
 import type { InboundMessage } from "../contracts/message.ts";
+import type { StructuredReply } from "../contracts/reply.ts";
 import { deliveryChatKey, deliveryTargetKey } from "../contracts/target.ts";
 import type { Bot, ModelRef } from "../domain/bot.ts";
 import type { PersonaPreset } from "../domain/persona.ts";
@@ -18,9 +18,9 @@ import { JobError } from "../jobs/schedule.ts";
 import type { ScheduleService } from "../jobs/service.ts";
 import { targetKeyOf } from "../jobs/service.ts";
 import type { StateStore } from "../state/store.ts";
-import { commandCard, errorCard, successCard, warningCard } from "./cards.ts";
 import { formatContextUsage } from "./context-window.ts";
 import { GatewayError } from "./errors.ts";
+import { commandReply, errorReply, successReply, warningReply } from "./replies.ts";
 import type { SessionRouter } from "./router.ts";
 
 /** 命令别名与规范名的对应关系。 */
@@ -117,7 +117,7 @@ function textOf(message: InboundMessage): string {
 }
 
 /**
- * 执行一条控制命令，返回回复卡片。回复由调用方通过渠道投递，
+ * 执行一条控制命令，返回结构化回复。回复由调用方通过渠道投递，
  * 命令本身不进入 Pi 模型。
  */
 export async function executeCommand(
@@ -125,62 +125,66 @@ export async function executeCommand(
   bot: Bot,
   message: InboundMessage,
   rawName: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const targetKey = deliveryTargetKey(message.target);
   const name = normalizeCommandName(rawName);
 
   switch (name) {
     case "/help":
-      return helpCard();
+      return helpReply();
     case "/status":
-      return statusCard(services, bot, message);
+      return statusReply(services, bot, message);
     case "/new":
-      return newSessionCard(services, targetKey);
+      return newSessionReply(services, targetKey);
     case "/stop":
-      return stopCard(services, targetKey);
+      return stopReply(services, targetKey);
     case "/steer":
-      return steerCard(services, targetKey, commandArgs(message));
+      return steerReply(services, targetKey, commandArgs(message));
     case "/compact":
-      return compactCard(services, bot, message, targetKey);
+      return compactReply(services, bot, message, targetKey);
     case "/preset":
-      return presetCard(services, bot, message);
+      return presetReply(services, bot, message);
     case "/model":
-      return modelCard(services, bot, message, targetKey);
+      return modelReply(services, bot, message, targetKey);
     case "/streaming":
-      return streamingCard(services, bot, message);
+      return streamingReply(services, bot, message);
     case "/workspace":
-      return workspaceCard(services, bot, message, targetKey);
+      return workspaceReply(services, bot, message, targetKey);
     case "/init":
-      return initCard(services, bot, message, targetKey);
+      return initReply(services, bot, message, targetKey);
     case "/history":
-      return historyCard(services, bot, message, targetKey);
+      return historyReply(services, bot, message, targetKey);
     case "/job":
-      return jobCard(services, bot, message, targetKey);
+      return jobReply(services, bot, message, targetKey);
     default:
       throw new GatewayError(`未知命令：${rawName}`);
   }
 }
 
-function helpCard(specs: readonly CommandSpec[] = COMMAND_SPECS): CardBlock {
+function helpReply(specs: readonly CommandSpec[] = COMMAND_SPECS): StructuredReply {
   const rows = specs.map((spec) => ({
     label: spec.usage === undefined ? spec.name : `${spec.name} ${spec.usage}`,
     value: `${spec.description}${spec.adminOnly === true ? "（仅管理员）" : ""}`,
   }));
 
-  return commandCard({
+  return commandReply({
     title: "可用命令",
     entries: { rows },
     footer: "别名 /persona 等同 /preset",
   });
 }
 
-function statusCard(services: CommandServices, bot: Bot, message: InboundMessage): CardBlock {
+function statusReply(
+  services: CommandServices,
+  bot: Bot,
+  message: InboundMessage,
+): StructuredReply {
   const targetKey = deliveryTargetKey(message.target);
   const handle = services.router.getHandle(targetKey);
   const binding = services.state.bindings.findByTargetKey(targetKey);
   const workspace = services.state.workspaces.findByChatKey(deliveryChatKey(message.target));
 
-  return commandCard({
+  return commandReply({
     title: "运行状态",
     fields: [
       { label: "Bot", value: `${bot.id}（${bot.channel}）` },
@@ -201,11 +205,11 @@ function statusCard(services: CommandServices, bot: Bot, message: InboundMessage
   });
 }
 
-function newSessionCard(services: CommandServices, targetKey: string): CardBlock {
+function newSessionReply(services: CommandServices, targetKey: string): StructuredReply {
   const handle = services.router.getHandle(targetKey);
 
   if (handle?.isBusy === true) {
-    return warningCard({
+    return warningReply({
       title: "新建会话",
       sections: [{ markdown: "会话正在执行，暂时无法新建会话。可以先用 /stop 停止当前回答。" }],
     });
@@ -216,7 +220,7 @@ function newSessionCard(services: CommandServices, targetKey: string): CardBlock
     .filter((turn) => turn.state === "queued").length;
 
   if (queued > 0) {
-    return warningCard({
+    return warningReply({
       title: "新建会话",
       sections: [{ markdown: `队列中还有 ${queued} 条待处理消息，暂不新建会话。` }],
     });
@@ -225,7 +229,7 @@ function newSessionCard(services: CommandServices, targetKey: string): CardBlock
   const dropped = services.router.drop(targetKey);
 
   return dropped
-    ? successCard({
+    ? successReply({
         title: "新建会话",
         sections: [
           {
@@ -234,7 +238,7 @@ function newSessionCard(services: CommandServices, targetKey: string): CardBlock
           },
         ],
       })
-    : commandCard({
+    : commandReply({
         title: "新建会话",
         sections: [
           { markdown: "当前没有已绑定的会话，下一条消息会直接新建会话，工作区保持不变。" },
@@ -242,10 +246,10 @@ function newSessionCard(services: CommandServices, targetKey: string): CardBlock
       });
 }
 
-async function stopCard(services: CommandServices, targetKey: string): Promise<CardBlock> {
+async function stopReply(services: CommandServices, targetKey: string): Promise<StructuredReply> {
   const turnId = runningTurnId(services, targetKey);
   if (turnId === undefined) {
-    return commandCard({
+    return commandReply({
       title: "停止回答",
       sections: [{ markdown: "当前没有正在执行的任务。" }],
     });
@@ -253,14 +257,14 @@ async function stopCard(services: CommandServices, targetKey: string): Promise<C
 
   const handle = await waitForHandle(services, targetKey, turnId);
   if (services.state.turns.find(turnId)?.state !== "running") {
-    return commandCard({
+    return commandReply({
       title: "停止回答",
       sections: [{ markdown: "要停止的任务已结束。" }],
     });
   }
 
   if (handle === undefined) {
-    return warningCard({
+    return warningReply({
       title: "停止回答",
       sections: [{ markdown: "会话正在准备，请稍后重试 /stop。" }],
     });
@@ -273,19 +277,19 @@ async function stopCard(services: CommandServices, targetKey: string): Promise<C
     services.finishAbortRequest(turnId);
   }
 
-  return successCard({
+  return successReply({
     title: "停止回答",
     sections: [{ markdown: "已停止当前回答。排队中的消息保持不变。" }],
   });
 }
 
-async function steerCard(
+async function steerReply(
   services: CommandServices,
   targetKey: string,
   text: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   if (text === "") {
-    return commandCard({
+    return commandReply({
       title: "补充说明",
       sections: [{ markdown: "用法：/steer <需要补充的文字>" }],
     });
@@ -293,7 +297,7 @@ async function steerCard(
 
   const turnId = runningTurnId(services, targetKey);
   if (turnId === undefined) {
-    return commandCard({
+    return commandReply({
       title: "补充说明",
       sections: [{ markdown: "当前没有正在执行的任务，请直接发送这条消息。" }],
     });
@@ -301,14 +305,14 @@ async function steerCard(
 
   const handle = await waitForHandle(services, targetKey, turnId);
   if (services.state.turns.find(turnId)?.state !== "running") {
-    return commandCard({
+    return commandReply({
       title: "补充说明",
       sections: [{ markdown: "要补充的任务已结束，请直接发送这条消息。" }],
     });
   }
 
   if (handle === undefined) {
-    return warningCard({
+    return warningReply({
       title: "补充说明",
       sections: [{ markdown: "会话正在准备，请稍后重试 /steer。" }],
     });
@@ -316,7 +320,7 @@ async function steerCard(
 
   await handle.steer(text);
 
-  return successCard({
+  return successReply({
     title: "补充说明",
     sections: [{ markdown: "已把补充说明交给正在执行的回答。" }],
   });
@@ -353,14 +357,14 @@ function runningTurnId(services: CommandServices, targetKey: string): string | u
   return services.state.turns.listByTarget(targetKey).find((turn) => turn.state === "running")?.id;
 }
 
-async function compactCard(
+async function compactReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   if (services.state.bindings.findByTargetKey(targetKey) === undefined) {
-    return commandCard({
+    return commandReply({
       title: "压缩上下文",
       sections: [{ markdown: "当前没有已建立的会话，无法压缩。" }],
     });
@@ -368,7 +372,7 @@ async function compactCard(
 
   const handle = await services.router.resolve(bot, message);
   if (handle.isBusy) {
-    return warningCard({
+    return warningReply({
       title: "压缩上下文",
       sections: [{ markdown: "会话正在执行，暂时无法压缩。可以先用 /stop 停止当前回答。" }],
     });
@@ -376,29 +380,29 @@ async function compactCard(
 
   await handle.compact();
 
-  return successCard({
+  return successReply({
     title: "压缩上下文",
     sections: [{ markdown: "已压缩当前会话上下文。" }],
   });
 }
 
 /** 查看或切换 Bot 的默认人格。 */
-async function presetCard(
+async function presetReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const personas = services.personas();
   const requested = commandArgs(message)
     .split(/\s+/)
     .filter((part) => part !== "")[0];
 
   if (requested === undefined) {
-    return presetListCard(bot, personas);
+    return presetListReply(bot, personas);
   }
 
   if (!bot.access.admins.includes(message.sender.id)) {
-    return warningCard({
+    return warningReply({
       title: "默认人格",
       sections: [{ markdown: "只有管理员可以切换人格。" }],
     });
@@ -407,7 +411,7 @@ async function presetCard(
   const target = personas.get(requested);
 
   if (target === undefined) {
-    return warningCard({
+    return warningReply({
       title: "默认人格",
       sections: [
         {
@@ -418,7 +422,7 @@ async function presetCard(
   }
 
   if (requested === bot.personaId) {
-    return commandCard({
+    return commandReply({
       title: "默认人格",
       sections: [{ markdown: `当前默认人格已经是 ${requested}，无需切换。` }],
     });
@@ -426,7 +430,7 @@ async function presetCard(
 
   const updated = await services.switchPersona(bot.id, requested);
 
-  return successCard({
+  return successReply({
     title: "默认人格",
     sections: [
       { markdown: `已把默认人格切换为 ${updated.personaId}（${target.name}）。` },
@@ -435,7 +439,7 @@ async function presetCard(
   });
 }
 
-function presetListCard(bot: Bot, personas: ReadonlyMap<string, PersonaPreset>): CardBlock {
+function presetListReply(bot: Bot, personas: ReadonlyMap<string, PersonaPreset>): StructuredReply {
   const current = personas.get(bot.personaId);
   const lines = [...personas.values()].map((persona) => {
     const description = persona.description === undefined ? "" : ` — ${persona.description}`;
@@ -444,7 +448,7 @@ function presetListCard(bot: Bot, personas: ReadonlyMap<string, PersonaPreset>):
     return `**${persona.id}**（${persona.name}）${description}${marker}`;
   });
 
-  return commandCard({
+  return commandReply({
     title: "默认人格",
     fields: [
       {
@@ -463,34 +467,34 @@ const MODEL_ID_PATTERN = /^[^/\s]+$/;
 const MODEL_USAGE = "用法：/model <provider>/<id> 切换默认模型；/model default 回到 Pi 默认模型。";
 
 /** 查看当前模型与可用模型，或切换 Bot 的默认模型。 */
-async function modelCard(
+async function modelReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const argument = commandArgs(message)
     .split(/\s+/)
     .filter((part) => part !== "")[0];
 
   if (argument === undefined) {
-    return modelListCard(services, bot, targetKey);
+    return modelListReply(services, bot, targetKey);
   }
 
   if (!bot.access.admins.includes(message.sender.id)) {
-    return warningCard({
+    return warningReply({
       title: "默认模型",
       sections: [{ markdown: "只有管理员可以切换模型。" }],
     });
   }
 
   if (argument === "default") {
-    return clearModelCard(services, bot);
+    return clearModelReply(services, bot);
   }
 
   const requested = parseModelRef(argument);
   if (requested === undefined) {
-    return commandCard({ title: "默认模型", sections: [{ markdown: MODEL_USAGE }] });
+    return commandReply({ title: "默认模型", sections: [{ markdown: MODEL_USAGE }] });
   }
 
   const catalog = await services.modelCatalog();
@@ -499,11 +503,11 @@ async function modelCard(
   );
 
   if (!known) {
-    return unavailableModelCard(requested, catalog);
+    return unavailableModelReply(requested, catalog);
   }
 
   if (bot.model?.provider === requested.provider && bot.model.id === requested.id) {
-    return commandCard({
+    return commandReply({
       title: "默认模型",
       sections: [{ markdown: `当前默认模型已经是 ${formatModel(requested)}，无需切换。` }],
     });
@@ -511,7 +515,7 @@ async function modelCard(
 
   await services.switchModel(bot.id, requested);
 
-  return successCard({
+  return successReply({
     title: "默认模型",
     sections: [
       { markdown: `已把默认模型切换为 ${formatModel(requested)}。` },
@@ -520,9 +524,9 @@ async function modelCard(
   });
 }
 
-async function clearModelCard(services: CommandServices, bot: Bot): Promise<CardBlock> {
+async function clearModelReply(services: CommandServices, bot: Bot): Promise<StructuredReply> {
   if (bot.model === undefined) {
-    return commandCard({
+    return commandReply({
       title: "默认模型",
       sections: [{ markdown: "当前已经是 Pi 默认模型，无需切换。" }],
     });
@@ -530,7 +534,7 @@ async function clearModelCard(services: CommandServices, bot: Bot): Promise<Card
 
   await services.switchModel(bot.id, undefined);
 
-  return successCard({
+  return successReply({
     title: "默认模型",
     sections: [
       { markdown: "已清除默认模型，新会话使用 Pi 默认模型。" },
@@ -541,18 +545,18 @@ async function clearModelCard(services: CommandServices, bot: Bot): Promise<Card
 
 const STREAMING_USAGE = "用法：/streaming on|off，省略参数时查看当前设置。";
 
-async function streamingCard(
+async function streamingReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const argument = commandArgs(message)
     .split(/\s+/)
     .filter((part) => part !== "")[0];
   const enabled = bot.streaming !== false;
 
   if (argument === undefined) {
-    return commandCard({
+    return commandReply({
       title: "流式回复",
       fields: [
         { label: "当前", value: enabled ? "开启" : "关闭" },
@@ -568,7 +572,7 @@ async function streamingCard(
   }
 
   if (!bot.access.admins.includes(message.sender.id)) {
-    return warningCard({
+    return warningReply({
       title: "流式回复",
       sections: [{ markdown: "只有管理员可以切换流式回复。" }],
     });
@@ -577,18 +581,18 @@ async function streamingCard(
   const requested = argument === "on" ? true : argument === "off" ? false : undefined;
 
   if (requested === undefined) {
-    return commandCard({ title: "流式回复", sections: [{ markdown: STREAMING_USAGE }] });
+    return commandReply({ title: "流式回复", sections: [{ markdown: STREAMING_USAGE }] });
   }
 
   if (requested === enabled) {
-    return commandCard({
+    return commandReply({
       title: "流式回复",
       sections: [{ markdown: `流式回复已经是${requested ? "开启" : "关闭"}状态，无需切换。` }],
     });
   }
 
   if (requested && bot.cards === false) {
-    return warningCard({
+    return warningReply({
       title: "流式回复",
       sections: [{ markdown: "该 Bot 已关闭卡片，流式回复无法启用。先开启卡片再试。" }],
     });
@@ -596,7 +600,7 @@ async function streamingCard(
 
   await services.switchStreaming(bot.id, requested);
 
-  return successCard({
+  return successReply({
     title: "流式回复",
     sections: [
       { markdown: `已${requested ? "开启" : "关闭"}流式回复，下一个回合生效。` },
@@ -609,11 +613,11 @@ async function streamingCard(
   });
 }
 
-async function modelListCard(
+async function modelListReply(
   services: CommandServices,
   bot: Bot,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const handle = services.router.getHandle(targetKey);
   const current = handle?.model;
   const catalog = await services.modelCatalog();
@@ -626,7 +630,7 @@ async function modelListCard(
   ];
 
   if (catalog.available.length === 0) {
-    return commandCard({
+    return commandReply({
       title: "模型",
       fields,
       sections: [
@@ -647,7 +651,7 @@ async function modelListCard(
     lines.push(`**${provider}**　${shown.join("，")}${suffix}`);
   }
 
-  return commandCard({
+  return commandReply({
     title: "模型",
     fields,
     sections: [{ title: "可用模型", markdown: lines.join("\n") }],
@@ -655,7 +659,7 @@ async function modelListCard(
   });
 }
 
-function unavailableModelCard(requested: ModelRef, catalog: ModelCatalog): CardBlock {
+function unavailableModelReply(requested: ModelRef, catalog: ModelCatalog): StructuredReply {
   const model = formatModel(requested);
   const providerKnown = catalog.providers.includes(requested.provider);
   let hint: string;
@@ -674,7 +678,7 @@ function unavailableModelCard(requested: ModelRef, catalog: ModelCatalog): CardB
     hint = `${requested.provider} 的可用模型：${ids.join("，")}`;
   }
 
-  return errorCard({
+  return errorReply({
     title: "模型不可用",
     fields: [{ label: "请求的模型", value: model }],
     sections: [{ markdown: hint }],
@@ -726,18 +730,18 @@ const HISTORY_USAGE = `用法：/history [1-${HISTORY_MAX_LIMIT}]，默认 ${HIS
 const WORKSPACE_MAX_LENGTH = 4096;
 const WORKSPACE_USAGE = "用法：/workspace <绝对路径或 ~/路径>，/workspace default";
 
-async function workspaceCard(
+async function workspaceReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const argument = commandArgs(message);
   const chatKey = deliveryChatKey(message.target);
   const override = services.state.workspaces.findByChatKey(chatKey);
 
   if (argument === "") {
-    return commandCard({
+    return commandReply({
       title: "工作区",
       fields: [
         { label: "当前工作区", value: override?.workspace ?? bot.workspace },
@@ -748,13 +752,13 @@ async function workspaceCard(
   }
 
   if (!bot.access.admins.includes(message.sender.id)) {
-    return warningCard({
+    return warningReply({
       title: "工作区",
       sections: [{ markdown: "只有管理员可以切换工作区。" }],
     });
   }
 
-  const busy = busyCard(services, targetKey);
+  const busy = busyReply(services, targetKey);
 
   if (argument === "default") {
     if (busy !== undefined) return busy;
@@ -763,21 +767,21 @@ async function workspaceCard(
     services.deleteWorkspace(chatKey);
     services.router.evict(targetKey);
 
-    return successCard({
+    return successReply({
       title: "工作区",
       sections: [{ markdown: `已恢复 Bot 默认工作区：${bot.workspace}。` }],
     });
   }
 
   if (argument.length > WORKSPACE_MAX_LENGTH) {
-    return warningCard({
+    return warningReply({
       title: "工作区",
       sections: [{ markdown: `工作区路径长度不能超过 ${WORKSPACE_MAX_LENGTH}。` }],
     });
   }
 
   if (!argument.startsWith("/") && !argument.startsWith("~/")) {
-    return warningCard({
+    return warningReply({
       title: "工作区",
       sections: [{ markdown: "工作区必须是绝对路径或 ~/ 开头的路径。" }],
     });
@@ -787,7 +791,7 @@ async function workspaceCard(
   const directory = await isDirectory(workspace);
 
   if (!directory) {
-    return warningCard({
+    return warningReply({
       title: "工作区",
       sections: [{ markdown: `工作区必须是已存在的目录：${workspace}` }],
     });
@@ -798,7 +802,7 @@ async function workspaceCard(
   await services.setWorkspace(chatKey, workspace);
   services.router.evict(targetKey);
 
-  return successCard({
+  return successReply({
     title: "工作区",
     sections: [
       { markdown: `已切换工作区：${workspace}。` },
@@ -810,29 +814,29 @@ async function workspaceCard(
 const INIT_USAGE = "用法：/init <工作区描述>";
 
 /** 生成工作区 AGENTS.md，文件已存在时不追加也不覆盖。 */
-async function initCard(
+async function initReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const description = commandArgs(message);
 
   if (description === "") {
-    return commandCard({
+    return commandReply({
       title: "初始化工作区",
       sections: [{ markdown: INIT_USAGE }],
     });
   }
 
   if (!bot.access.admins.includes(message.sender.id)) {
-    return warningCard({
+    return warningReply({
       title: "初始化工作区",
       sections: [{ markdown: "只有管理员可以生成 AGENTS.md。" }],
     });
   }
 
-  const busy = busyCard(services, targetKey);
+  const busy = busyReply(services, targetKey);
   if (busy !== undefined) {
     return busy;
   }
@@ -842,7 +846,7 @@ async function initCard(
   const directory = await isDirectory(workspace);
 
   if (!directory) {
-    return warningCard({
+    return warningReply({
       title: "初始化工作区",
       sections: [{ markdown: `工作区必须是已存在的目录：${workspace}` }],
     });
@@ -855,7 +859,7 @@ async function initCard(
     file = await open(filePath, "wx");
   } catch (error) {
     if (isExistingFile(error)) {
-      return warningCard({
+      return warningReply({
         title: "初始化工作区",
         sections: [{ markdown: `AGENTS.md 文件已存在，未做修改：${filePath}` }],
       });
@@ -872,7 +876,7 @@ async function initCard(
 
   services.router.evict(targetKey);
 
-  return successCard({
+  return successReply({
     title: "初始化工作区",
     sections: [
       { markdown: `已生成工作区文件：${filePath}。` },
@@ -890,8 +894,8 @@ function isExistingFile(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST";
 }
 
-/** 会话忙碌或队列非空时返回拒绝卡片。 */
-function busyCard(services: CommandServices, targetKey: string): CardBlock | undefined {
+/** 会话忙碌或队列非空时返回拒绝回复。 */
+function busyReply(services: CommandServices, targetKey: string): StructuredReply | undefined {
   const handle = services.router.getHandle(targetKey);
   const queued = services.state.turns
     .listByTarget(targetKey)
@@ -899,7 +903,7 @@ function busyCard(services: CommandServices, targetKey: string): CardBlock | und
   const running = runningTurnId(services, targetKey) !== undefined;
 
   return handle?.isBusy === true || running || queued > 0
-    ? warningCard({
+    ? warningReply({
         title: "工作区",
         sections: [{ markdown: "当前会话正在执行或队列中有消息，暂时无法切换工作区。" }],
       })
@@ -918,12 +922,12 @@ async function isDirectory(path: string): Promise<boolean> {
 }
 
 /** 查看当前会话最近的消息，不调用模型。 */
-async function historyCard(
+async function historyReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   const argument = commandArgs(message)
     .split(/\s+/)
     .filter((part) => part !== "")[0];
@@ -933,14 +937,14 @@ async function historyCard(
     const parsed = Number(argument);
 
     if (!Number.isInteger(parsed) || parsed < 1 || parsed > HISTORY_MAX_LIMIT) {
-      return commandCard({ title: "会话历史", sections: [{ markdown: HISTORY_USAGE }] });
+      return commandReply({ title: "会话历史", sections: [{ markdown: HISTORY_USAGE }] });
     }
 
     limit = parsed;
   }
 
   if (services.state.bindings.findByTargetKey(targetKey) === undefined) {
-    return commandCard({
+    return commandReply({
       title: "会话历史",
       sections: [{ markdown: "当前没有已建立的会话，发送消息后会自动创建。" }],
     });
@@ -950,7 +954,7 @@ async function historyCard(
   const entries = handle.history(limit);
 
   if (entries.length === 0) {
-    return commandCard({
+    return commandReply({
       title: "会话历史",
       sections: [{ markdown: "当前会话还没有消息。" }],
     });
@@ -961,7 +965,7 @@ async function historyCard(
       `**${formatHistoryTime(entry.timestamp)}** ${roleLabel(entry.role)}：${truncate(entry.content)}`,
   );
 
-  return commandCard({
+  return commandReply({
     title: `最近 ${entries.length} 条消息`,
     sections: [{ markdown: lines.join("\n") }],
     footer: HISTORY_USAGE,
@@ -969,14 +973,14 @@ async function historyCard(
 }
 
 /** 管理员管理当前聊天的定时任务，不进入模型。 */
-async function jobCard(
+async function jobReply(
   services: CommandServices,
   bot: Bot,
   message: InboundMessage,
   targetKey: string,
-): Promise<CardBlock> {
+): Promise<StructuredReply> {
   if (!bot.access.admins.includes(message.sender.id)) {
-    return warningCard({
+    return warningReply({
       title: "定时任务",
       sections: [{ markdown: "只有 Bot 管理员可以管理定时任务。" }],
     });
@@ -990,13 +994,13 @@ async function jobCard(
     const jobs = services.schedule.listForTarget(targetKey);
 
     if (jobs.length === 0) {
-      return commandCard({
+      return commandReply({
         title: "定时任务",
         sections: [{ markdown: "当前聊天没有定时任务。" }],
       });
     }
 
-    return commandCard({
+    return commandReply({
       title: "定时任务",
       entries: {
         rows: jobs.map((job) => ({
@@ -1009,7 +1013,7 @@ async function jobCard(
   }
 
   if (id === undefined) {
-    return warningCard({
+    return warningReply({
       title: "定时任务",
       sections: [{ markdown: "用法：/job list|pause|resume|remove [id]" }],
     });
@@ -1018,14 +1022,14 @@ async function jobCard(
   const job = services.schedule.find(id);
 
   if (job === undefined) {
-    return warningCard({
+    return warningReply({
       title: "定时任务",
       sections: [{ markdown: `定时任务不存在：${id}` }],
     });
   }
 
   if (targetKeyOf(job) !== targetKey) {
-    return warningCard({
+    return warningReply({
       title: "定时任务",
       sections: [{ markdown: `定时任务不属于当前聊天：${id}` }],
     });
@@ -1036,7 +1040,7 @@ async function jobCard(
       case "pause": {
         const paused = services.schedule.pause(job.id);
 
-        return successCard({
+        return successReply({
           title: "定时任务",
           sections: [{ markdown: `已暂停 ${paused.title}（${paused.id}）。` }],
         });
@@ -1044,7 +1048,7 @@ async function jobCard(
       case "resume": {
         const resumed = services.schedule.resume(job.id);
 
-        return successCard({
+        return successReply({
           title: "定时任务",
           sections: [
             {
@@ -1056,20 +1060,20 @@ async function jobCard(
       case "remove": {
         services.schedule.remove(job.id);
 
-        return successCard({
+        return successReply({
           title: "定时任务",
           sections: [{ markdown: `已删除 ${job.title}（${job.id}）。` }],
         });
       }
       default:
-        return warningCard({
+        return warningReply({
           title: "定时任务",
           sections: [{ markdown: "用法：/job list|pause|resume|remove [id]" }],
         });
     }
   } catch (error) {
     if (error instanceof JobError) {
-      return warningCard({ title: "定时任务", sections: [{ markdown: error.message }] });
+      return warningReply({ title: "定时任务", sections: [{ markdown: error.message }] });
     }
 
     throw error;

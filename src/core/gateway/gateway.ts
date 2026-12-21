@@ -3,10 +3,10 @@ import type { ResolvedCredentials } from "../config/credentials.ts";
 import type { PiImPaths } from "../config/paths.ts";
 import type { PiImConfig } from "../config/schema.ts";
 import { type ResolvedJobsConfig, resolveJobsConfig } from "../config/schema.ts";
-import type { CardBlock } from "../contracts/blocks.ts";
 import type { ChannelAdapter } from "../contracts/channel.ts";
 import type { InteractionAnswer, InteractionAnswerOutcome } from "../contracts/interaction.ts";
 import { type InboundMessage, parseInboundMessage } from "../contracts/message.ts";
+import type { StructuredReply } from "../contracts/reply.ts";
 import { chatKeyOfTargetKey, deliveryTargetKey } from "../contracts/target.ts";
 import type { ChannelToolContext, ChannelToolkitFactory } from "../contracts/tools.ts";
 import { ControlError } from "../control/errors.ts";
@@ -22,7 +22,6 @@ import type { SessionHandle } from "../runtime/session-handle.ts";
 import type { StateStore } from "../state/store.ts";
 import type { SessionBinding, Turn } from "../state/types.ts";
 import { persistBotModel, persistBotPersona, persistBotStreaming } from "./bot-config.ts";
-import { cardToText, errorCard } from "./cards.ts";
 import {
   type CommandServices,
   commandAllowed,
@@ -37,6 +36,7 @@ import { type InboundAcceptance, InboundService } from "./inbound.ts";
 import { buildPromptInput } from "./input.ts";
 import { InteractionCoordinator } from "./interactions.ts";
 import { createJobTool } from "./job-tool.ts";
+import { errorReply } from "./replies.ts";
 import { SessionRouter } from "./router.ts";
 import { TurnScheduler } from "./scheduler.ts";
 import {
@@ -672,7 +672,10 @@ export class Gateway {
         botId: bot.id,
         targetKey: turn.targetKey,
         target: message.target,
-        text: event.level === "info" ? event.message : `[${event.level}] ${event.message}`,
+        content: {
+          kind: "text",
+          text: event.level === "info" ? event.message : `[${event.level}] ${event.message}`,
+        },
         turnId: turn.id,
         ...(message.messageId === undefined ? {} : { replyToMessageId: message.messageId }),
       });
@@ -700,9 +703,9 @@ export class Gateway {
     const senderId = message.sender.id;
 
     if (!isKnownCommand(command)) {
-      return this.#replyCard(
+      return this.#replyStructured(
         turn,
-        errorCard({
+        errorReply({
           title: "未知命令",
           fields: [{ label: "输入", value: command }],
           sections: [{ markdown: "发送 /help 查看可用命令。" }],
@@ -711,9 +714,9 @@ export class Gateway {
     }
 
     if (!commandAllowed(bot, senderId, command)) {
-      return this.#replyCard(
+      return this.#replyStructured(
         turn,
-        errorCard({
+        errorReply({
           title: "命令未授权",
           fields: [{ label: "命令", value: command }],
         }),
@@ -721,9 +724,9 @@ export class Gateway {
     }
 
     try {
-      const card = await executeCommand(this.#commands, bot, message, command);
+      const reply = await executeCommand(this.#commands, bot, message, command);
 
-      return this.#replyCard(turn, card);
+      return this.#replyStructured(turn, reply);
     } catch (error) {
       return { state: "failed", error: errorMessageOf(error) };
     }
@@ -750,15 +753,14 @@ export class Gateway {
     );
   }
 
-  /** 命令回合的卡片回复：投递层直接发送整张卡片。 */
-  #replyCard(turn: Turn, card: CardBlock): TurnOutcome {
+  /** 命令回合的结构化回复：投递层按渠道能力渲染后发送。 */
+  #replyStructured(turn: Turn, reply: StructuredReply): TurnOutcome {
     this.#emit({
-      type: "turn_card",
+      type: "turn_reply",
       turnId: turn.id,
       targetKey: turn.targetKey,
       botId: turn.botId,
-      card,
-      fallbackText: cardToText(card),
+      reply,
     });
 
     return { state: "succeeded" };
@@ -785,12 +787,12 @@ export class Gateway {
       return;
     }
 
-    let card: CardBlock;
+    let reply: StructuredReply;
 
     try {
-      card = await executeCommand(this.#commands, bot, message, command);
+      reply = await executeCommand(this.#commands, bot, message, command);
     } catch (error) {
-      card = errorCard({
+      reply = errorReply({
         title: "命令执行失败",
         fields: [{ label: "命令", value: command }],
         sections: [{ markdown: errorMessageOf(error) }],
@@ -802,8 +804,7 @@ export class Gateway {
       botId: bot.id,
       targetKey: deliveryTargetKey(message.target),
       target: message.target,
-      text: cardToText(card),
-      card,
+      content: { kind: "reply", reply },
       turnId,
       ...(message.messageId === undefined ? {} : { replyToMessageId: message.messageId }),
     });

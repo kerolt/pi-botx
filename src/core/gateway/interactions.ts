@@ -113,7 +113,7 @@ export class InteractionCoordinator {
       targetKey: context.targetKey,
       target,
       request,
-      fallbackText: formatRequestText(request),
+      text: formatRequestText(request),
       ...(context.turnId === undefined ? {} : { turnId: context.turnId }),
       ...(context.replyToMessageId === undefined
         ? {}
@@ -368,7 +368,7 @@ export class InteractionCoordinator {
       botId: request.botId,
       targetKey: deliveryTargetKey(request.target),
       target: request.target,
-      text,
+      content: { kind: "text", text },
       ...(context.turnId === undefined ? {} : { turnId: context.turnId }),
       ...(context.replyToMessageId === undefined
         ? {}

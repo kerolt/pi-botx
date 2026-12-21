@@ -1,6 +1,12 @@
 import { type Static, Type } from "typebox";
 import { InteractionBlockSchema } from "./interaction.ts";
 import { IdentifierSchema } from "./primitives.ts";
+import {
+  ReplyEntriesSchema,
+  ReplyFieldSchema,
+  ReplySectionSchema,
+  ReplyToneSchema,
+} from "./reply.ts";
 
 /** 进程本地文件来源，入站媒体必须使用这种方式。 */
 export const LocalPathSourceSchema = Type.Object(
@@ -109,71 +115,17 @@ export const InboundContentBlockSchema = Type.Union([
 
 export type InboundContentBlock = Static<typeof InboundContentBlockSchema>;
 
-/** 卡片标题的配色语义。 */
-export const CardToneSchema = Type.Union([
-  Type.Literal("info"),
-  Type.Literal("success"),
-  Type.Literal("warning"),
-  Type.Literal("error"),
-]);
-
-export type CardTone = Static<typeof CardToneSchema>;
-
-/** 卡片字段，标签与值成对展示。 */
-export const CardFieldSchema = Type.Object(
-  {
-    label: Type.String({ minLength: 1, maxLength: 64 }),
-    value: Type.String({ minLength: 1, maxLength: 1024 }),
-  },
-  { additionalProperties: false },
-);
-
-export type CardField = Static<typeof CardFieldSchema>;
-
-/** 卡片段落，`markdown` 由渠道按自身语法渲染。 */
-export const CardSectionSchema = Type.Object(
-  {
-    title: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
-    markdown: Type.String({ minLength: 1, maxLength: 8192 }),
-  },
-  { additionalProperties: false },
-);
-
-export type CardSection = Static<typeof CardSectionSchema>;
-
-/** 两列对齐的条目：左列放命令或键名，右列放说明。 */
-export const CardEntrySchema = Type.Object(
-  {
-    label: Type.String({ minLength: 1, maxLength: 256 }),
-    value: Type.String({ minLength: 1, maxLength: 512 }),
-  },
-  { additionalProperties: false },
-);
-
-export type CardEntry = Static<typeof CardEntrySchema>;
-
-/** 两列对齐列表。列宽按权重分配，各行左列宽度一致。 */
-export const CardEntriesSchema = Type.Object(
-  {
-    title: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
-    rows: Type.Array(CardEntrySchema, { minItems: 1, maxItems: 30 }),
-  },
-  { additionalProperties: false },
-);
-
-export type CardEntries = Static<typeof CardEntriesSchema>;
-
-/** 出站卡片块：标题加可选字段、对齐列表、段落与底部说明。 */
+/** 出站卡片块：标题加可选字段、两列条目、段落与底部说明。 */
 export const CardBlockSchema = Type.Object(
   {
     kind: Type.Literal("card"),
     title: Type.String({ minLength: 1, maxLength: 128 }),
-    tone: Type.Optional(CardToneSchema),
+    tone: Type.Optional(ReplyToneSchema),
     /** 整段 Markdown 正文，设置后按渠道的 Markdown 卡片渲染，支持标题与列表。 */
     markdown: Type.Optional(Type.String({ minLength: 1, maxLength: 30_000 })),
-    fields: Type.Optional(Type.Array(CardFieldSchema, { maxItems: 24 })),
-    entries: Type.Optional(CardEntriesSchema),
-    sections: Type.Optional(Type.Array(CardSectionSchema, { maxItems: 12 })),
+    fields: Type.Optional(Type.Array(ReplyFieldSchema, { maxItems: 24 })),
+    entries: Type.Optional(ReplyEntriesSchema),
+    sections: Type.Optional(Type.Array(ReplySectionSchema, { maxItems: 12 })),
     footer: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
   },
   { additionalProperties: false },

@@ -2,13 +2,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { CardBlock } from "../../src/core/contracts/blocks.ts";
 import type { ChannelAdapter, ChannelCapabilities } from "../../src/core/contracts/channel.ts";
 import type { DeliveryReceipt } from "../../src/core/contracts/delivery.ts";
 import type { OutboundMessage } from "../../src/core/contracts/message.ts";
+import type { StructuredReply } from "../../src/core/contracts/reply.ts";
 import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { renderTextBlock } from "../../src/core/delivery/reply-render.ts";
 import { DeliveryService } from "../../src/core/delivery/service.ts";
-import { cardToText } from "../../src/core/gateway/cards.ts";
 import { StateStore } from "../../src/core/state/store.ts";
 import { inbound } from "../gateway/fixtures.ts";
 
@@ -24,8 +24,7 @@ const capabilities: ChannelCapabilities = {
   interactions: ["confirm", "select", "text"],
 };
 
-const card: CardBlock = {
-  kind: "card",
+const reply: StructuredReply = {
   title: "运行状态",
   tone: "info",
   fields: [
@@ -40,7 +39,7 @@ interface Recorded {
   streamCalls: () => number;
 }
 
-function fakeAdapter(options: { cards?: boolean } = {}): {
+function fakeAdapter(options: { cards?: boolean; markdown?: boolean } = {}): {
   adapter: ChannelAdapter;
   recorded: Recorded;
 } {
@@ -48,7 +47,11 @@ function fakeAdapter(options: { cards?: boolean } = {}): {
   let streams = 0;
 
   const adapter: ChannelAdapter = {
-    capabilities: { ...capabilities, cards: options.cards ?? true },
+    capabilities: {
+      ...capabilities,
+      cards: options.cards ?? true,
+      markdown: options.markdown ?? true,
+    },
     start: async () => {},
     stop: async () => {},
     status: () => ({ state: "connected", updatedAt: NOW }),
@@ -92,7 +95,7 @@ let root: string;
 let state: StateStore;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-im-cards-"));
+  root = await mkdtemp(join(tmpdir(), "pi-im-replies-"));
   state = StateStore.open({ path: join(root, "state.db") });
 });
 
@@ -103,7 +106,7 @@ afterEach(async () => {
 
 function seedCommandTurn(): { turnId: string; targetKey: string } {
   const message = inbound({
-    eventId: "evt_card",
+    eventId: "evt_reply",
     messageId: "om_in",
     trigger: { kind: "command", command: "/status" },
     blocks: [{ kind: "text", text: "/status" }],
@@ -118,7 +121,7 @@ function seedCommandTurn(): { turnId: string; targetKey: string } {
       receivedAt: message.receivedAt,
     });
     state.turns.enqueue({
-      id: "turn_card",
+      id: "turn_reply",
       botId: message.target.botId,
       eventId: message.eventId,
       targetKey,
@@ -127,11 +130,11 @@ function seedCommandTurn(): { turnId: string; targetKey: string } {
     });
   });
 
-  return { turnId: "turn_card", targetKey };
+  return { turnId: "turn_reply", targetKey };
 }
 
-describe("命令卡片投递", () => {
-  it("命令回合不创建流，直接发送整张卡片并写回执", async () => {
+describe("结构化回复投递", () => {
+  it("命令回合不创建流，直接发送卡片并写回执", async () => {
     const { turnId, targetKey } = seedCommandTurn();
     const { adapter, recorded } = fakeAdapter();
     const delivery = new DeliveryService({ state, adapterFor: () => adapter });
@@ -140,34 +143,32 @@ describe("命令卡片投递", () => {
     expect(recorded.streamCalls()).toBe(0);
 
     await delivery.handle({
-      type: "turn_card",
+      type: "turn_reply",
       turnId,
       targetKey,
       botId: "support-bot",
-      card,
-      fallbackText: cardToText(card),
+      reply,
     });
     await delivery.handle({ type: "turn_finished", turnId, targetKey, state: "succeeded" });
 
     expect(recorded.sent).toHaveLength(1);
-    expect(recorded.sent[0]?.blocks).toEqual([card]);
+    expect(recorded.sent[0]?.blocks).toEqual([{ kind: "card", ...reply }]);
     expect(recorded.sent[0]?.replyToMessageId).toBe("om_in");
     expect(state.deliveryReceipts.listByTurn(turnId)).toHaveLength(1);
   });
 
-  it("回合失败时卡片改为错误配色并附上原因", async () => {
+  it("回合失败时回复改为错误配色并附上原因", async () => {
     const { turnId, targetKey } = seedCommandTurn();
     const { adapter, recorded } = fakeAdapter();
     const delivery = new DeliveryService({ state, adapterFor: () => adapter });
 
     await delivery.handle({ type: "turn_started", turnId, targetKey, botId: "support-bot" });
     await delivery.handle({
-      type: "turn_card",
+      type: "turn_reply",
       turnId,
       targetKey,
       botId: "support-bot",
-      card,
-      fallbackText: cardToText(card),
+      reply,
     });
     await delivery.handle({
       type: "turn_finished",
@@ -185,28 +186,43 @@ describe("命令卡片投递", () => {
     });
   });
 
-  it("渠道不支持卡片时退为 Markdown 文本", async () => {
+  it("渠道不支持卡片时发送 Markdown 文本", async () => {
     const { turnId, targetKey } = seedCommandTurn();
     const { adapter, recorded } = fakeAdapter({ cards: false });
     const delivery = new DeliveryService({ state, adapterFor: () => adapter });
 
     await delivery.handle({ type: "turn_started", turnId, targetKey, botId: "support-bot" });
     await delivery.handle({
-      type: "turn_card",
+      type: "turn_reply",
       turnId,
       targetKey,
       botId: "support-bot",
-      card,
-      fallbackText: cardToText(card),
+      reply,
     });
     await delivery.handle({ type: "turn_finished", turnId, targetKey, state: "succeeded" });
 
-    expect(recorded.sent[0]?.blocks).toEqual([
-      { kind: "text", text: cardToText(card), format: "markdown" },
-    ]);
+    expect(recorded.sent[0]?.blocks).toEqual([renderTextBlock(reply, true)]);
   });
 
-  it("立即执行命令的提示卡片直接发送", async () => {
+  it("渠道不支持卡片与 markdown 时发送纯文本", async () => {
+    const { turnId, targetKey } = seedCommandTurn();
+    const { adapter, recorded } = fakeAdapter({ cards: false, markdown: false });
+    const delivery = new DeliveryService({ state, adapterFor: () => adapter });
+
+    await delivery.handle({ type: "turn_started", turnId, targetKey, botId: "support-bot" });
+    await delivery.handle({
+      type: "turn_reply",
+      turnId,
+      targetKey,
+      botId: "support-bot",
+      reply,
+    });
+    await delivery.handle({ type: "turn_finished", turnId, targetKey, state: "succeeded" });
+
+    expect(recorded.sent[0]?.blocks).toEqual([renderTextBlock(reply, false)]);
+  });
+
+  it("立即执行命令的结构化提示直接发送", async () => {
     const { targetKey } = seedCommandTurn();
     const { adapter, recorded } = fakeAdapter();
     const delivery = new DeliveryService({ state, adapterFor: () => adapter });
@@ -217,13 +233,31 @@ describe("命令卡片投递", () => {
       botId: "support-bot",
       targetKey,
       target: message.target,
-      text: cardToText(card),
-      card,
+      content: { kind: "reply", reply },
       replyToMessageId: "om_notice",
     });
 
     expect(recorded.streamCalls()).toBe(0);
-    expect(recorded.sent[0]?.blocks).toEqual([card]);
+    expect(recorded.sent[0]?.blocks).toEqual([{ kind: "card", ...reply }]);
     expect(recorded.sent[0]?.replyToMessageId).toBe("om_notice");
+  });
+
+  it("纯文本提示沿用文本发送路径", async () => {
+    const { targetKey } = seedCommandTurn();
+    const { adapter, recorded } = fakeAdapter();
+    const delivery = new DeliveryService({ state, adapterFor: () => adapter });
+    const message = inbound({ eventId: "evt_text_notice", messageId: "om_notice" });
+
+    await delivery.handle({
+      type: "notice",
+      botId: "support-bot",
+      targetKey,
+      target: message.target,
+      content: { kind: "text", text: "这是一条提示" },
+      replyToMessageId: "om_notice",
+    });
+
+    expect(recorded.streamCalls()).toBe(1);
+    expect(recorded.sent).toHaveLength(0);
   });
 });

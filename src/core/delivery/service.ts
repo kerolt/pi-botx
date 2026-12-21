@@ -1,18 +1,18 @@
 import {
   assertOutboundSupported,
-  type CardBlock,
   type ChannelAdapter,
   type DeliveryReceipt,
   type OutboundMessage,
   type StreamDeliveryOptions,
 } from "../contracts/index.ts";
 import { type InboundMessage, parseInboundMessage } from "../contracts/message.ts";
+import type { StructuredReply } from "../contracts/reply.ts";
 import { deliveryTargetKey } from "../contracts/target.ts";
-import { cardToText } from "../gateway/cards.ts";
 import type { GatewayEvent, TurnTerminalState } from "../gateway/events.ts";
 import type { Gateway } from "../gateway/gateway.ts";
 import type { StateStore } from "../state/store.ts";
 import { interactionDeliveryOf } from "./interaction.ts";
+import { composeFinalText, finalReplyOf, renderReplyBlock } from "./reply-render.ts";
 import { StreamCommandQueue } from "./stream-queue.ts";
 
 export interface DeliveryServiceOptions {
@@ -32,10 +32,10 @@ const PROCESSING_REACTION = "OnIt";
 interface TurnDeliveryContext {
   readonly message: ReturnType<typeof parseInboundMessage>;
   readonly adapter: ChannelAdapter;
-  /** 命令回合不创建流，回复以整张卡片发送。 */
+  /** 命令回合不创建流，回复由投递层按渠道能力渲染后发送。 */
   readonly isCommand: boolean;
   text: string;
-  card?: CardBlock;
+  reply?: StructuredReply;
   stream?: StreamState;
   /** 处理中表情的添加结果，收尾时据此撤销。 */
   reaction?: Promise<ReactionHandle | undefined>;
@@ -91,8 +91,8 @@ export class DeliveryService {
       return;
     }
 
-    if (event.type === "turn_card") {
-      this.#setCard(event.turnId, event.card);
+    if (event.type === "turn_reply") {
+      this.#setReply(event.turnId, event.reply);
       return;
     }
 
@@ -129,10 +129,10 @@ export class DeliveryService {
       ...(event.target.threadId === undefined ? {} : { replyInThread: true }),
     };
 
-    if (event.card !== undefined && adapter.capabilities.cards) {
+    if (event.content.kind === "reply") {
       const message: OutboundMessage = {
         target: event.target,
-        blocks: [event.card],
+        blocks: [renderReplyBlock(event.content.reply, adapter.capabilities)],
         ...anchor,
       };
 
@@ -140,6 +140,8 @@ export class DeliveryService {
       await adapter.send(message);
       return;
     }
+
+    const text = event.content.text;
 
     if (adapter.capabilities.streaming && adapter.stream !== undefined) {
       const probe: OutboundMessage = {
@@ -151,7 +153,7 @@ export class DeliveryService {
       await adapter.stream(
         event.target,
         async (controller) => {
-          await controller.append(event.text);
+          await controller.append(text);
         },
         anchor,
       );
@@ -163,7 +165,7 @@ export class DeliveryService {
       blocks: [
         {
           kind: "text",
-          text: event.text,
+          text,
           format: adapter.capabilities.markdown ? "markdown" : "plain",
         },
       ],
@@ -191,7 +193,7 @@ export class DeliveryService {
       request: event.request,
       target: event.target,
       capabilities: adapter.capabilities,
-      fallbackText: event.fallbackText,
+      text: event.text,
       ...(event.replyToMessageId === undefined ? {} : { replyToMessageId: event.replyToMessageId }),
       ...(event.target.threadId === undefined ? {} : { replyInThread: true }),
     });
@@ -302,14 +304,14 @@ export class DeliveryService {
     context.stream?.queue.push({ kind: "append", text: event.delta });
   }
 
-  #setCard(turnId: string, card: CardBlock): void {
+  #setReply(turnId: string, reply: StructuredReply): void {
     const context = this.#contexts.get(turnId);
 
     if (context === undefined) {
       return;
     }
 
-    context.card = card;
+    context.reply = reply;
   }
 
   async #finish(turnId: string, state: TurnTerminalState, error?: string): Promise<void> {
@@ -323,9 +325,9 @@ export class DeliveryService {
 
     try {
       const receipt =
-        context.card === undefined
+        context.reply === undefined
           ? await this.#deliver(context, composeFinalText(context.text, state, error))
-          : await this.#deliverCard(context, finalCardOf(context.card, state, error));
+          : await this.#deliverReply(context, finalReplyOf(context.reply, state, error));
 
       if (receipt === undefined) {
         return;
@@ -376,37 +378,19 @@ export class DeliveryService {
     }
   }
 
-  /** 发送命令卡片；渠道不支持卡片时退为文本。 */
-  async #deliverCard(
+  /** 按渠道能力渲染结构化回复并发送，卡片与文本处于同层。 */
+  async #deliverReply(
     context: TurnDeliveryContext,
-    card: CardBlock,
+    reply: StructuredReply,
   ): Promise<DeliveryReceipt | undefined> {
     if (context.stream !== undefined) {
       context.stream.queue.close();
       await context.stream.promise;
     }
 
-    if (!context.adapter.capabilities.cards) {
-      const fallback: OutboundMessage = {
-        target: context.message.target,
-        blocks: [
-          {
-            kind: "text",
-            text: cardToText(card),
-            format: context.adapter.capabilities.markdown ? "markdown" : "plain",
-          },
-        ],
-        ...outboundAnchorOf(context.message),
-      };
-
-      assertOutboundSupported(fallback, context.adapter.capabilities);
-
-      return context.adapter.send(fallback);
-    }
-
     const message: OutboundMessage = {
       target: context.message.target,
-      blocks: [card],
+      blocks: [renderReplyBlock(reply, context.adapter.capabilities)],
       ...outboundAnchorOf(context.message),
     };
 
@@ -464,14 +448,6 @@ export class DeliveryService {
   }
 }
 
-function finalCardOf(card: CardBlock, state: TurnTerminalState, error?: string): CardBlock {
-  if (state === "succeeded") {
-    return card;
-  }
-
-  return { ...card, tone: "error", footer: composeFinalText("", state, error) };
-}
-
 /**
  * 把投递回执映射为仓储字段。`unknown` 也保留已发出的平台消息 ID，
  * 便于人工核对而不触发自动重发。
@@ -513,14 +489,4 @@ export function outboundAnchorOf(message: InboundMessage): StreamDeliveryOptions
   };
 }
 
-export function composeFinalText(text: string, state: TurnTerminalState, error?: string): string {
-  if (state === "succeeded") {
-    return text;
-  }
-
-  // 错误原因已经是一句面向用户的提示时直接使用，不再叠加前缀。
-  const reason = error === undefined || error.trim() === "" ? undefined : error;
-  const notice = state === "cancelled" ? "已取消执行。" : (reason ?? "执行失败：未知错误");
-
-  return text === "" ? notice : `${text}\n\n${notice}`;
-}
+export { composeFinalText };

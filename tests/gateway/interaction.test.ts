@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deliveryTargetKey } from "../../src/core/contracts/target.ts";
+import { renderTextBlock } from "../../src/core/delivery/reply-render.ts";
 import type { GatewayEvent } from "../../src/core/gateway/events.ts";
 import type { Gateway } from "../../src/core/gateway/gateway.ts";
 import type { InteractionRecord } from "../../src/core/state/types.ts";
@@ -55,7 +56,11 @@ function currentGateway(): Gateway {
 function notices(): string[] {
   return events
     .filter((event): event is Extract<GatewayEvent, { type: "notice" }> => event.type === "notice")
-    .map((event) => event.text);
+    .map((event) =>
+      event.content.kind === "reply"
+        ? renderTextBlock(event.content.reply, true).text
+        : event.content.text,
+    );
 }
 
 /** 交互提问的纯文本形态；网关在测试环境不接适配器，因此按降级文本断言。 */
@@ -65,7 +70,7 @@ function questions(): string[] {
       (event): event is Extract<GatewayEvent, { type: "interaction_request" }> =>
         event.type === "interaction_request",
     )
-    .map((event) => event.fallbackText);
+    .map((event) => event.text);
 }
 
 function startFlow(text: string, eventId: string, targetKey = DIRECT_KEY): void {

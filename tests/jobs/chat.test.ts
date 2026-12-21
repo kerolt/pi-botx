@@ -161,10 +161,10 @@ describe("/job 命令", () => {
     );
     await gateway.drain();
 
-    const listEvents = events.filter((event) => event.type === "turn_card");
+    const listEvents = events.filter((event) => event.type === "turn_reply");
     expect(listEvents).toHaveLength(1);
     expect(
-      replyTextOf(events, listEvents[0]?.type === "turn_card" ? listEvents[0].turnId : ""),
+      replyTextOf(events, listEvents[0]?.type === "turn_reply" ? listEvents[0].turnId : ""),
     ).toContain("每日构建");
 
     events = [];
@@ -211,13 +211,13 @@ describe("/job 命令", () => {
     );
     await gateway.drain();
 
-    const card = events.find((event) => event.type === "turn_card");
-    expect(card?.type).toBe("turn_card");
+    const reply = events.find((event) => event.type === "turn_reply");
+    expect(reply?.type).toBe("turn_reply");
 
-    if (card?.type !== "turn_card") {
-      throw new Error("缺少命令卡片");
+    if (reply?.type !== "turn_reply") {
+      throw new Error("缺少命令回复");
     }
 
-    expect(replyTextOf(events, card.turnId)).toContain("只有 Bot 管理员可以管理定时任务");
+    expect(replyTextOf(events, reply.turnId)).toContain("只有 Bot 管理员可以管理定时任务");
   });
 });

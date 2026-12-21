@@ -7,6 +7,7 @@ import {
   deliveryChatKey,
   deliveryTargetKey,
 } from "../../src/core/contracts/target.ts";
+import { renderTextBlock } from "../../src/core/delivery/reply-render.ts";
 import type { GatewayEvent } from "../../src/core/gateway/events.ts";
 import type { Gateway } from "../../src/core/gateway/gateway.ts";
 import { inbound } from "./fixtures.ts";
@@ -88,7 +89,11 @@ function command(text: string, eventId = "evt_cmd"): ReturnType<typeof inbound> 
 function notices(): string[] {
   return events
     .filter((event): event is Extract<GatewayEvent, { type: "notice" }> => event.type === "notice")
-    .map((event) => event.text);
+    .map((event) =>
+      event.content.kind === "reply"
+        ? renderTextBlock(event.content.reply, true).text
+        : event.content.text,
+    );
 }
 
 function turnText(turnId: string): string {

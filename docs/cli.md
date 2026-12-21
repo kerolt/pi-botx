@@ -68,6 +68,8 @@ Pi 扩展的 `ctx.ui.select`、`ctx.ui.confirm` 与 `ctx.ui.input` 会转成聊�
 
 飞书聊天中提供 `/help`、`/status`、`/new`、`/stop`、`/steer`、`/compact`、`/preset`（别名 `/persona`）、`/model`、`/workspace`、`/job` 与 `/history`。命令由网关分发，不调用模型。
 
+命令处理函数返回平台无关的 `StructuredReply`，网关事件携带该结构，投递层按渠道能力的 `cards` 字段调用 `renderCardBlock` 或 `renderTextBlock` 生成同层的卡片块或文本块。文本块格式由渠道的 `markdown` 能力决定为 `markdown` 或 `plain`，结构化回复以单条消息发送，不创建流。定时任务的 `delivery` 字段继续使用显式的 `markdown` 或 `card` 选择。
+
 - 访问策略同普通消息：群聊命令必须由渠道确认的 @机器人 或直接回复触发（`InboundTrigger.via`）；命令白名单在分发时校验，未授权与未知命令会得到提示。满足触发条件后，命令由网关执行，不进入模型。命令别名与规范名都可以写进白名单。
 - `/help`、`/status`、`/new`、`/compact`、`/preset`、`/model`、`/history` 作为普通回合排队，排在已有任务边界；`/new` 在忙碌或队列非空时拒绝。
 - `/stop`、`/steer` 与 `/workspace` 不排队，直接作用于当前会话；`/stop` 不清除排队消息。

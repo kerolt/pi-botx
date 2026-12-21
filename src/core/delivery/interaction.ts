@@ -18,14 +18,14 @@ export function interactionDeliveryOf(input: {
   request: InteractionRequest;
   target: DeliveryTarget;
   capabilities: ChannelCapabilities;
-  fallbackText: string;
+  text: string;
   replyToMessageId?: string;
   replyInThread?: boolean;
 }): InteractionDelivery {
   const { request, target, capabilities } = input;
 
   if (!capabilities.cards || !capabilities.interactions.includes(request.input.kind)) {
-    return { kind: "text", text: input.fallbackText };
+    return { kind: "text", text: input.text };
   }
 
   const message: OutboundMessage = {

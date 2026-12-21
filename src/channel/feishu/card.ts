@@ -1,4 +1,4 @@
-import type { CardBlock, CardField, CardTone } from "../../core/contracts/blocks.ts";
+import type { CardBlock } from "../../core/contracts/blocks.ts";
 import type {
   InteractionAnswerOutcome,
   InteractionBlock,
@@ -7,6 +7,7 @@ import type {
   InteractionResponse,
 } from "../../core/contracts/interaction.ts";
 import { parseInteractionResponse } from "../../core/contracts/interaction.ts";
+import type { ReplyField, ReplyTone } from "../../core/contracts/reply.ts";
 
 /** 卡片构造只关心交互块字段，请求与出站块共用同一结构。 */ export type InteractionCardInput = Pick<
   InteractionRequest,
@@ -42,7 +43,7 @@ export const CARD_ANSWERED_TITLE = "已记录回答";
 export const CARD_REJECTED_TITLE = "回答未被接受";
 
 /** 卡片配色语义与飞书模板颜色的对应关系。 */
-const TONE_TEMPLATE: Record<CardTone, string> = {
+const TONE_TEMPLATE: Record<ReplyTone, string> = {
   info: "blue",
   success: "green",
   warning: "orange",
@@ -205,7 +206,7 @@ export function buildContentCard(block: CardBlock): ContentCard {
   };
 }
 
-function isShortField(field: CardField): boolean {
+function isShortField(field: ReplyField): boolean {
   return !field.value.includes("\n") && field.value.length <= SHORT_VALUE_LIMIT;
 }
 

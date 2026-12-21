@@ -5,6 +5,7 @@ export * from "./delivery.ts";
 export * from "./interaction.ts";
 export * from "./message.ts";
 export * from "./primitives.ts";
+export * from "./reply.ts";
 export * from "./target.ts";
 export * from "./tools.ts";
 export * from "./validation.ts";
