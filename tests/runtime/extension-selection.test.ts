@@ -160,7 +160,12 @@ describe("清单在选择后进入会话", () => {
         .getExtensions()
         .extensions.map((extension) => extension.path),
     ).toEqual(
-      expect.arrayContaining(["<inline:codemode>", "<inline:tool_search>", "<inline:mcp>"]),
+      expect.arrayContaining([
+        "<inline:codemode>",
+        "<inline:tool_search>",
+        "<inline:mcp>",
+        "<inline:ask-user>",
+      ]),
     );
   });
 

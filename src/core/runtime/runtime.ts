@@ -15,6 +15,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import type { Bot, ModelRef } from "../domain/bot.ts";
 import type { PersonaPreset } from "../domain/persona.ts";
+import { createAskUserExtension } from "./ask-user-extension.ts";
 import { RuntimeError } from "./errors.ts";
 import {
   buildExtensionCatalog,
@@ -217,7 +218,7 @@ interface ResourceLoaderInput {
 
 /**
  * 加载全局扩展、技能、提示模板与 MCP 配置，并显式加入
- * codemode、tool_search 和 MCP 三个内置扩展。
+ * codemode、tool_search、MCP 与 ask-user 四个内置扩展。
  * 人格声明的技能会过滤全局技能列表，工作区项目信任保持关闭。
  * 提供扩展入口时只加载这些入口，跳过全局扩展发现。
  */
@@ -236,6 +237,7 @@ async function createResourceLoader(input: ResourceLoaderInput): Promise<Default
       { name: "codemode", factory: createCodemodeExtension(), replaceable: true },
       { name: "tool_search", factory: createToolSearchExtension(), replaceable: true },
       { name: "mcp", factory: createMcpExtension(), replaceable: true },
+      { name: "ask-user", factory: createAskUserExtension(), replaceable: true },
     ],
     ...(input.builtinSkillPaths.length === 0
       ? {}

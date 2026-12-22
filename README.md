@@ -181,7 +181,7 @@ Frontmatter 保存 `id`、`name` 和可选的 `description`，正文是人格系
 - 加载 agent directory 中的全局 extensions、skills、prompts 与 MCP 配置。
 - `runtime.extensions` 与 `bots[].extensions` 控制加载哪些扩展，标识写法与合并规则见 ADR 0025。
 - 两级清单都为空时不限制；只有一级非空时按该级加载；两级都非空时取并集并按入口去重。
-- 清单非空时只加载匹配的扩展入口，被排除的扩展不执行；`codemode`、`tool_search` 与 `mcp` 三个内置扩展始终加载。
+- 清单非空时只加载匹配的扩展入口，被排除的扩展不执行；`codemode`、`tool_search`、`mcp` 与 `ask-user` 四个内置扩展始终加载。
 - 扩展清单在启动时解析一次，修改配置后需要重启 `pimo` 才生效。
 - 工作区项目信任保持关闭，工作区 `.pi/extensions` 与项目本地资源不会加载。
 - PersonaPreset 的 `skills` 通过 `skillsOverride` 过滤全局技能列表，`tools` 映射为会话的初始工具选择。

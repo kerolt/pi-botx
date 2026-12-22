@@ -64,14 +64,19 @@ describe("全球资源与系统提示", () => {
     expect(paths.some((path) => path.includes(projectPath))).toBe(false);
   });
 
-  it("显式加载 codemode、tool_search 与 MCP 内置扩展", async () => {
+  it("显式加载 codemode、tool_search、MCP 与 ask-user 内置扩展", async () => {
     const sessionHandle = await open();
     const paths = sessionHandle.session.resourceLoader
       .getExtensions()
       .extensions.map((extension) => extension.path);
 
     expect(paths).toEqual(
-      expect.arrayContaining(["<inline:codemode>", "<inline:tool_search>", "<inline:mcp>"]),
+      expect.arrayContaining([
+        "<inline:codemode>",
+        "<inline:tool_search>",
+        "<inline:mcp>",
+        "<inline:ask-user>",
+      ]),
     );
   });
 
