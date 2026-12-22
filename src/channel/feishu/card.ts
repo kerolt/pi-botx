@@ -9,33 +9,101 @@ import type {
 import { parseInteractionResponse } from "../../core/contracts/interaction.ts";
 import type { ReplyField, ReplyTone } from "../../core/contracts/reply.ts";
 
-/** 卡片构造只关心交互块字段，请求与出站块共用同一结构。 */ export type InteractionCardInput = Pick<
+/** 卡片构造只关心交互块字段，请求与出站块共用同一结构。 */
+export type InteractionCardInput = Pick<
   InteractionRequest,
   "requestId" | "prompt" | "input" | "expiresAt"
 >;
 
-/** 按钮回调写入卡片的 `value`。 */
+/** 回调写入卡片的 `value`，确认类直接携带完整回答，表单类只携带请求 ID。 */
 export interface CardActionValue {
   piImRequestId: string;
-  piImResponse: InteractionResponse;
+  piImResponse?: InteractionResponse;
 }
 
-interface CardActionButton {
-  tag: "button";
-  text: { tag: "plain_text"; content: string };
-  type: "primary" | "default" | "danger";
+interface CardText {
+  tag: "plain_text";
+  content: string;
+}
+
+interface CardCallbackBehavior {
+  type: "callback";
   value: CardActionValue;
 }
 
-type CardElement =
-  | { tag: "div"; text: { tag: "lark_md"; content: string } }
-  | { tag: "action"; actions: CardActionButton[] }
-  | { tag: "note"; elements: Array<{ tag: "plain_text"; content: string }> };
+interface CardOption {
+  text: CardText;
+  value: string;
+}
+
+interface CardCallbackButton {
+  tag: "button";
+  name: string;
+  text: CardText;
+  type: "primary" | "default" | "danger";
+  behaviors: CardCallbackBehavior[];
+}
+
+interface CardSubmitButton {
+  tag: "button";
+  name: string;
+  text: CardText;
+  type: "primary";
+  form_action_type: "submit";
+  behaviors: CardCallbackBehavior[];
+}
+
+type FormField =
+  | {
+      tag: "select_static";
+      name: string;
+      required: true;
+      placeholder: CardText;
+      options: CardOption[];
+      width: "fill";
+    }
+  | {
+      tag: "multi_select_static";
+      name: string;
+      required: true;
+      placeholder: CardText;
+      options: CardOption[];
+      width: "fill";
+    }
+  | {
+      tag: "input";
+      name: string;
+      required: true;
+      placeholder: CardText;
+      max_length: number;
+      width: "fill";
+      input_type?: "multiline_text";
+      rows?: number;
+      auto_resize?: boolean;
+    };
+
+type FormChild = FormField | CardSubmitButton;
+
+type InteractionCardElement =
+  | { tag: "markdown"; content: string; text_size?: "notation" }
+  | { tag: "form"; name: string; elements: FormChild[] }
+  | {
+      tag: "column_set";
+      flex_mode: "none";
+      horizontal_spacing: "default";
+      columns: Array<{
+        tag: "column";
+        width: "weighted";
+        weight: number;
+        elements: CardCallbackButton[];
+      }>;
+    };
 
 export interface InteractionCard {
-  config: { update_multi: boolean };
-  header: { title: { tag: "plain_text"; content: string } };
-  elements: CardElement[];
+  schema: "2.0";
+  config: { wide_screen_mode: boolean; update_multi: boolean };
+  header: { template: string; title: CardText };
+  body: { elements: InteractionCardElement[] };
 }
 
 export const CARD_TITLE = "需要你回答";
@@ -235,28 +303,34 @@ function entryRow(label: string, value: string): ContentCardColumnSet {
   };
 }
 
-/** 构造提问卡片。confirm 与单选带按钮，多选与文本只给说明。 */
-export function buildInteractionCard(input: InteractionCardInput): InteractionCard {
-  const elements: CardElement[] = [
-    { tag: "div", text: { tag: "lark_md", content: bodyOf(input) } },
-  ];
-  const buttons = buttonsOf(input);
+/** 表单字段名，回调时作为 `form_value` 的键。 */
+const FORM_OPTION_FIELD = "option";
+const FORM_TEXT_FIELD = "text";
+const FORM_NAME = "piInteractionForm";
+const SUBMIT_BUTTON_NAME = "piInteractionSubmit";
 
-  if (buttons.length > 0) {
-    elements.push({ tag: "action", actions: buttons });
-  }
+/** 输入框组件允许的最大长度上限。 */
+const INPUT_MAX_LENGTH = 1000;
+
+/** 构造 card 2.0 提问卡片。confirm 用回调按钮，其余用表单组件加提交按钮。 */
+export function buildInteractionCard(input: InteractionCardInput): InteractionCard {
+  const elements: InteractionCardElement[] = [
+    { tag: "markdown", content: input.prompt },
+    ...interactionElementsOf(input),
+  ];
 
   if (input.expiresAt !== undefined) {
-    elements.push({
-      tag: "note",
-      elements: [{ tag: "plain_text", content: `有效期至 ${input.expiresAt}` }],
-    });
+    elements.push(expiryNote(input.expiresAt));
   }
 
   return {
-    config: { update_multi: true },
-    header: { title: { tag: "plain_text", content: CARD_TITLE } },
-    elements,
+    schema: "2.0",
+    config: { wide_screen_mode: true, update_multi: true },
+    header: {
+      template: TONE_TEMPLATE.info,
+      title: { tag: "plain_text", content: CARD_TITLE },
+    },
+    body: { elements },
   };
 }
 
@@ -265,22 +339,23 @@ export function buildInteractionResultCard(outcome: InteractionAnswerOutcome): I
   const answered = outcome.kind === "answered";
 
   return {
-    config: { update_multi: true },
+    schema: "2.0",
+    config: { wide_screen_mode: true, update_multi: true },
     header: {
+      template: answered ? TONE_TEMPLATE.success : TONE_TEMPLATE.warning,
       title: {
         tag: "plain_text",
         content: answered ? CARD_ANSWERED_TITLE : CARD_REJECTED_TITLE,
       },
     },
-    elements: [
-      {
-        tag: "div",
-        text: {
-          tag: "lark_md",
+    body: {
+      elements: [
+        {
+          tag: "markdown",
           content: answered ? outcome.summary : outcome.reason,
         },
-      },
-    ],
+      ],
+    },
   };
 }
 
@@ -305,6 +380,10 @@ export function parseCardActionValue(value: unknown): CardActionValue | undefine
     return undefined;
   }
 
+  if (record.piImResponse === undefined) {
+    return { piImRequestId: requestId };
+  }
+
   try {
     return {
       piImRequestId: requestId,
@@ -315,80 +394,217 @@ export function parseCardActionValue(value: unknown): CardActionValue | undefine
   }
 }
 
-function bodyOf(input: InteractionCardInput): string {
-  const lines = [input.prompt];
+/** 从卡片 2.0 表单提交回调的原始事件中提取回答。 */
+export function parseCardFormResponse(raw: unknown): InteractionResponse | undefined {
+  const formValue = readFormValue(raw);
 
-  // 单选用按钮呈现选项，正文不再重复列出；多选没有按钮，必须列出。
-  if (input.input.kind === "select" && input.input.multiple === true) {
-    for (const [index, option] of input.input.options.entries()) {
-      const description = option.description === undefined ? "" : ` — ${option.description}`;
-      lines.push(`${index + 1}. ${option.label}${description}`);
-    }
-    lines.push("请回复选项序号或 ID，多个用逗号分隔。");
+  if (formValue === undefined) {
+    return undefined;
   }
 
-  if (input.input.kind === "text") {
-    const hint = input.input.placeholder === undefined ? "" : `（${input.input.placeholder}）`;
-    const limit = input.input.maxLength === undefined ? "" : `，最多 ${input.input.maxLength} 字`;
-    lines.push(`请直接回复文字内容${hint}${limit}。`);
+  const candidate = formResponseOf(formValue);
+
+  if (candidate === undefined) {
+    return undefined;
   }
 
-  return lines.join("\n");
+  try {
+    return parseInteractionResponse(candidate);
+  } catch {
+    return undefined;
+  }
 }
 
-function buttonsOf(input: InteractionCardInput): CardActionButton[] {
+function interactionElementsOf(input: InteractionCardInput): InteractionCardElement[] {
   switch (input.input.kind) {
     case "confirm":
-      return [
-        button(
-          "primary",
-          input.input.approveLabel ?? "是",
-          {
-            kind: "confirm",
-            approved: true,
-          },
-          input.requestId,
-        ),
-        button(
-          "danger",
-          input.input.rejectLabel ?? "否",
-          {
-            kind: "confirm",
-            approved: false,
-          },
-          input.requestId,
-        ),
-      ];
-    case "select":
-      if (input.input.multiple === true) {
-        return [];
-      }
-
-      return input.input.options.map((option) =>
-        button(
-          "default",
-          option.label,
-          { kind: "select", optionIds: [option.id] },
-          input.requestId,
-        ),
-      );
+      return [confirmButtons(input)];
+    case "select": {
+      const field = selectField(input.input.options, input.input.multiple === true);
+      return [formOf(field, input.requestId)];
+    }
     case "text":
-      return [];
+      return [formOf(textField(input), input.requestId)];
   }
 }
 
-function button(
-  type: "primary" | "default" | "danger",
-  label: string,
-  response: InteractionResponse,
-  requestId: string,
-): CardActionButton {
+function confirmButtons(input: InteractionCardInput): InteractionCardElement {
+  if (input.input.kind !== "confirm") {
+    throw new Error("确认按钮只有 confirm 交互可以构造");
+  }
+
   return {
-    tag: "button",
-    text: { tag: "plain_text", content: label },
-    type,
-    value: { piImRequestId: requestId, piImResponse: response },
+    tag: "column_set",
+    flex_mode: "none",
+    horizontal_spacing: "default",
+    columns: [
+      confirmColumn("primary", input.input.approveLabel ?? "是", input.requestId, true),
+      confirmColumn("danger", input.input.rejectLabel ?? "否", input.requestId, false),
+    ],
   };
+}
+
+function confirmColumn(
+  type: "primary" | "danger",
+  label: string,
+  requestId: string,
+  approved: boolean,
+): {
+  tag: "column";
+  width: "weighted";
+  weight: number;
+  elements: CardCallbackButton[];
+} {
+  return {
+    tag: "column",
+    width: "weighted",
+    weight: 1,
+    elements: [
+      {
+        tag: "button",
+        name: approved ? "piInteractionApprove" : "piInteractionReject",
+        text: { tag: "plain_text", content: label },
+        type,
+        behaviors: [
+          {
+            type: "callback",
+            value: {
+              piImRequestId: requestId,
+              piImResponse: { kind: "confirm", approved },
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function selectField(
+  options: readonly { id: string; label: string }[],
+  multiple: boolean,
+): FormField {
+  const cardOptions = options.map((option) => ({
+    text: { tag: "plain_text" as const, content: option.label },
+    value: option.id,
+  }));
+  const placeholder = { tag: "plain_text" as const, content: "请选择" };
+
+  if (multiple) {
+    return {
+      tag: "multi_select_static",
+      name: FORM_OPTION_FIELD,
+      required: true,
+      placeholder,
+      options: cardOptions,
+      width: "fill",
+    };
+  }
+
+  return {
+    tag: "select_static",
+    name: FORM_OPTION_FIELD,
+    required: true,
+    placeholder,
+    options: cardOptions,
+    width: "fill",
+  };
+}
+
+function textField(input: InteractionCardInput): FormField {
+  if (input.input.kind !== "text") {
+    throw new Error("文本字段只有 text 交互可以构造");
+  }
+
+  const multiline = input.input.multiline === true;
+  const maxLength = Math.min(input.input.maxLength ?? INPUT_MAX_LENGTH, INPUT_MAX_LENGTH);
+
+  return {
+    tag: "input",
+    name: FORM_TEXT_FIELD,
+    required: true,
+    placeholder: { tag: "plain_text", content: input.input.placeholder ?? "请输入" },
+    max_length: maxLength,
+    width: "fill",
+    ...(multiline ? { input_type: "multiline_text", rows: 3, auto_resize: true } : {}),
+  };
+}
+
+function formOf(field: FormField, requestId: string): InteractionCardElement {
+  return {
+    tag: "form",
+    name: FORM_NAME,
+    elements: [
+      field,
+      {
+        tag: "button",
+        name: SUBMIT_BUTTON_NAME,
+        text: { tag: "plain_text", content: "提交" },
+        type: "primary",
+        form_action_type: "submit",
+        behaviors: [{ type: "callback", value: { piImRequestId: requestId } }],
+      },
+    ],
+  };
+}
+
+function expiryNote(expiresAt: string): InteractionCardElement {
+  const millis = Date.parse(expiresAt);
+
+  if (Number.isNaN(millis)) {
+    throw new Error(`无效的有效期时间：${expiresAt}`);
+  }
+
+  const stamp = `<local_datetime millisecond='${millis}' format_type='date_num'></local_datetime> <local_datetime millisecond='${millis}' format_type='time'></local_datetime>`;
+
+  return { tag: "markdown", content: `有效期至 ${stamp}`, text_size: "notation" };
+}
+
+function readFormValue(raw: unknown): Record<string, unknown> | undefined {
+  if (typeof raw !== "object" || raw === null) {
+    return undefined;
+  }
+
+  const action = (raw as { action?: unknown }).action;
+
+  if (typeof action !== "object" || action === null) {
+    return undefined;
+  }
+
+  const formValue = (action as { form_value?: unknown }).form_value;
+
+  if (typeof formValue !== "object" || formValue === null) {
+    return undefined;
+  }
+
+  return formValue as Record<string, unknown>;
+}
+
+function formResponseOf(formValue: Record<string, unknown>): unknown {
+  const option = formValue[FORM_OPTION_FIELD];
+
+  if (option !== undefined) {
+    return { kind: "select", optionIds: optionIdsOf(option) };
+  }
+
+  const text = formValue[FORM_TEXT_FIELD];
+
+  if (typeof text === "string" && text.trim() !== "") {
+    return { kind: "text", text };
+  }
+
+  return undefined;
+}
+
+function optionIdsOf(value: unknown): string[] {
+  if (typeof value === "string") {
+    return [value];
+  }
+
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === "string");
+  }
+
+  return [];
 }
 
 /** 出站交互块转换为卡片输入。 */

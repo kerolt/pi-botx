@@ -42,6 +42,7 @@ import {
   cardCallbackResponse,
   cardInputOf,
   parseCardActionValue,
+  parseCardFormResponse,
 } from "./card.ts";
 import { FeishuTransportError } from "./errors.ts";
 import { reconcileSlashPanel } from "./slash-panel.ts";
@@ -585,10 +586,16 @@ export function convertCardAction(
     return undefined;
   }
 
+  const response = parsed.piImResponse ?? parseCardFormResponse(event.raw);
+
+  if (response === undefined) {
+    return undefined;
+  }
+
   return {
     requestId: parsed.piImRequestId,
     answeredBy: { id: event.operator.openId, isBot: false },
-    response: parsed.piImResponse,
+    response,
     answeredAt: now().toISOString(),
   };
 }

@@ -37,46 +37,66 @@ const request: InteractionRequest = {
 
 const now = () => new Date("2026-12-03T08:35:00.000Z");
 
-function buttonsOf(card: InteractionCard) {
-  return card.elements.flatMap((element) => (element.tag === "action" ? element.actions : []));
-}
-
-function textOf(card: InteractionCard): string {
-  return card.elements
-    .filter((element) => element.tag === "div")
-    .map((element) => (element.tag === "div" ? element.text.content : ""))
+function markdownOf(card: InteractionCard): string {
+  return card.body.elements
+    .filter((element) => element.tag === "markdown")
+    .map((element) => (element.tag === "markdown" ? element.content : ""))
     .join("\n");
 }
 
+function formOf(card: InteractionCard) {
+  const form = card.body.elements.find((element) => element.tag === "form");
+
+  return form?.tag === "form" ? form : undefined;
+}
+
+function confirmButtonsOf(card: InteractionCard) {
+  const set = card.body.elements.find((element) => element.tag === "column_set");
+
+  return set?.tag === "column_set" ? set.columns.flatMap((column) => column.elements) : [];
+}
+
 describe("卡片构造", () => {
-  it("confirm 渲染两个按钮，文案可自定义并带请求 ID", () => {
+  it("confirm 用 card 2.0 回调按钮，文案可自定义并带请求 ID", () => {
     const card = buildInteractionCard({
       ...request,
       input: { kind: "confirm", approveLabel: "继续", rejectLabel: "取消" },
     });
-    const buttons = buttonsOf(card);
+    const buttons = confirmButtonsOf(card);
 
+    expect(card.schema).toBe("2.0");
     expect(card.config.update_multi).toBe(true);
+    expect(card.header.template).toBe("blue");
     expect(card.header.title.content).toBe("需要你回答");
-    expect(textOf(card)).toContain("是否继续部署？");
+    expect(markdownOf(card)).toContain("是否继续部署？");
     expect(buttons.map((button) => button.text.content)).toEqual(["继续", "取消"]);
-    expect(buttons[0]?.value).toEqual({
-      piImRequestId: "req_1",
-      piImResponse: { kind: "confirm", approved: true },
-    });
-    expect(buttons[1]?.value).toEqual({
-      piImRequestId: "req_1",
-      piImResponse: { kind: "confirm", approved: false },
-    });
+    expect(buttons[0]?.behaviors).toEqual([
+      {
+        type: "callback",
+        value: {
+          piImRequestId: "req_1",
+          piImResponse: { kind: "confirm", approved: true },
+        },
+      },
+    ]);
+    expect(buttons[1]?.behaviors).toEqual([
+      {
+        type: "callback",
+        value: {
+          piImRequestId: "req_1",
+          piImResponse: { kind: "confirm", approved: false },
+        },
+      },
+    ]);
   });
 
   it("confirm 缺省文案为“是”与“否”", () => {
-    const buttons = buttonsOf(buildInteractionCard(request));
+    const buttons = confirmButtonsOf(buildInteractionCard(request));
 
     expect(buttons.map((button) => button.text.content)).toEqual(["是", "否"]);
   });
 
-  it("单选 select 每个选项一个按钮，正文不重复列表", () => {
+  it("单选 select 用表单单选组件和提交按钮", () => {
     const card = buildInteractionCard({
       ...request,
       input: {
@@ -87,17 +107,33 @@ describe("卡片构造", () => {
         ],
       },
     });
-    const buttons = buttonsOf(card);
+    const form = formOf(card);
+    const select = form?.elements[0];
 
-    expect(textOf(card)).toBe("是否继续部署？");
-    expect(buttons.map((button) => button.text.content)).toEqual(["开发环境", "生产环境"]);
-    expect(buttons[1]?.value).toEqual({
-      piImRequestId: "req_1",
-      piImResponse: { kind: "select", optionIds: ["option-2"] },
+    expect(markdownOf(card)).toBe("是否继续部署？");
+    expect(confirmButtonsOf(card)).toEqual([]);
+    expect(select).toEqual({
+      tag: "select_static",
+      name: "option",
+      required: true,
+      placeholder: { tag: "plain_text", content: "请选择" },
+      options: [
+        { text: { tag: "plain_text", content: "开发环境" }, value: "option-1" },
+        { text: { tag: "plain_text", content: "生产环境" }, value: "option-2" },
+      ],
+      width: "fill",
+    });
+    expect(form?.elements[1]).toEqual({
+      tag: "button",
+      name: "piInteractionSubmit",
+      text: { tag: "plain_text", content: "提交" },
+      type: "primary",
+      form_action_type: "submit",
+      behaviors: [{ type: "callback", value: { piImRequestId: "req_1" } }],
     });
   });
 
-  it("多选与文本不使用按钮，只给说明", () => {
+  it("多选用表单多选组件，文本用输入框", () => {
     const multi = buildInteractionCard({
       ...request,
       input: {
@@ -114,24 +150,53 @@ describe("卡片构造", () => {
       input: { kind: "text", placeholder: "例如 demo", maxLength: 4096 },
     });
 
-    expect(buttonsOf(multi)).toEqual([]);
-    expect(buttonsOf(text)).toEqual([]);
-    expect(textOf(multi)).toContain("1. 开发环境");
-    expect(textOf(multi)).toContain("请回复选项序号或 ID，多个用逗号分隔。");
-    expect(textOf(text)).toContain("请直接回复文字内容（例如 demo），最多 4096 字。");
+    expect(formOf(multi)?.elements[0]).toMatchObject({
+      tag: "multi_select_static",
+      name: "option",
+      required: true,
+      width: "fill",
+    });
+    expect(formOf(text)?.elements[0]).toEqual({
+      tag: "input",
+      name: "text",
+      required: true,
+      placeholder: { tag: "plain_text", content: "例如 demo" },
+      max_length: 1000,
+      width: "fill",
+    });
+    expect(markdownOf(multi)).toBe("是否继续部署？");
+    expect(markdownOf(text)).toBe("是否继续部署？");
   });
 
-  it("带过期时间时追加说明行", () => {
-    const card = buildInteractionCard({ ...request, expiresAt: "2026-12-03T08:40:00.000Z" });
-    const note = card.elements.find((element) => element.tag === "note");
+  it("文本多行输入使用多行输入框", () => {
+    const card = buildInteractionCard({
+      ...request,
+      input: { kind: "text", multiline: true },
+    });
 
-    expect(note).toEqual({
-      tag: "note",
-      elements: [{ tag: "plain_text", content: "有效期至 2026-12-03T08:40:00.000Z" }],
+    expect(formOf(card)?.elements[0]).toMatchObject({
+      tag: "input",
+      placeholder: { tag: "plain_text", content: "请输入" },
+      input_type: "multiline_text",
+      auto_resize: true,
     });
   });
 
-  it("回答结果卡片显示摘要或拒绝原因，且不再带按钮", () => {
+  it("带过期时间时用本地时间展示说明行", () => {
+    const card = buildInteractionCard({ ...request, expiresAt: "2026-12-03T08:40:00.000Z" });
+    const note = card.body.elements.find(
+      (element) => element.tag === "markdown" && element.text_size === "notation",
+    );
+
+    expect(note).toEqual({
+      tag: "markdown",
+      content:
+        "有效期至 <local_datetime millisecond='1796287200000' format_type='date_num'></local_datetime> <local_datetime millisecond='1796287200000' format_type='time'></local_datetime>",
+      text_size: "notation",
+    });
+  });
+
+  it("回答结果卡片显示摘要或拒绝原因，不再带交互组件", () => {
     const answered = buildInteractionResultCard({
       kind: "answered",
       requestId: "req_1",
@@ -139,11 +204,15 @@ describe("卡片构造", () => {
     });
     const rejected = buildInteractionResultCard({ kind: "rejected", reason: "只有管理员可以回答" });
 
+    expect(answered.schema).toBe("2.0");
+    expect(answered.header.template).toBe("green");
     expect(answered.header.title.content).toBe("已记录回答");
-    expect(textOf(answered)).toBe("已记录：是");
-    expect(buttonsOf(answered)).toEqual([]);
+    expect(markdownOf(answered)).toBe("已记录：是");
+    expect(formOf(answered)).toBeUndefined();
+    expect(confirmButtonsOf(answered)).toEqual([]);
+    expect(rejected.header.template).toBe("orange");
     expect(rejected.header.title.content).toBe("回答未被接受");
-    expect(textOf(rejected)).toBe("只有管理员可以回答");
+    expect(markdownOf(rejected)).toBe("只有管理员可以回答");
   });
 
   it("回调响应把卡片包在 card.type=raw 里", () => {
@@ -160,12 +229,17 @@ describe("卡片构造", () => {
 });
 
 describe("卡片回调转换", () => {
-  function normalize(value: unknown): CardActionEvent {
-    const normalized = normalizeCardAction({
+  function normalize(value: unknown, formValue?: Record<string, unknown>): CardActionEvent {
+    const raw = {
       context: { open_message_id: "om_card", open_chat_id: "oc_test" },
       operator: { open_id: "ou_operator" },
-      action: { value, tag: "button" },
-    });
+      action: {
+        value,
+        tag: "button",
+        ...(formValue === undefined ? {} : { form_value: formValue }),
+      },
+    };
+    const normalized = normalizeCardAction(raw, { includeRaw: true });
 
     if (normalized === null) {
       throw new Error("卡片事件标准化失败");
@@ -190,16 +264,35 @@ describe("卡片回调转换", () => {
     expect(event.messageId).toBe("om_card");
   });
 
-  it("select 按钮转换为选项回答", () => {
-    const event = normalize({
-      piImRequestId: "req_1",
-      piImResponse: { kind: "select", optionIds: ["option-2"] },
-    });
+  it("表单单选转换为选项回答", () => {
+    const event = normalize({ piImRequestId: "req_1" }, { option: "option-2" });
 
     expect(convertCardAction(event, now)?.response).toEqual({
       kind: "select",
       optionIds: ["option-2"],
     });
+  });
+
+  it("表单多选转换为多个选项回答", () => {
+    const event = normalize({ piImRequestId: "req_1" }, { option: ["option-1", "option-2"] });
+
+    expect(convertCardAction(event, now)?.response).toEqual({
+      kind: "select",
+      optionIds: ["option-1", "option-2"],
+    });
+  });
+
+  it("表单输入转换为文本回答", () => {
+    const event = normalize({ piImRequestId: "req_1" }, { text: "回复内容" });
+
+    expect(convertCardAction(event, now)?.response).toEqual({ kind: "text", text: "回复内容" });
+  });
+
+  it("空白文本与缺少表单值被忽略", () => {
+    expect(
+      convertCardAction(normalize({ piImRequestId: "req_1" }, { text: "  " }), now),
+    ).toBeUndefined();
+    expect(convertCardAction(normalize({ piImRequestId: "req_1" }), now)).toBeUndefined();
   });
 
   it("非本应用的按钮值被忽略", () => {
