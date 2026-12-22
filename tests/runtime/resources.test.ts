@@ -124,7 +124,7 @@ describe("全球资源与系统提示", () => {
     const builtinRoot = join(env.root, "builtin");
     const skillsDir = join(builtinRoot, "skills");
 
-    await writeSkill(builtinRoot, "pi-im-jobs", "定时任务技能。");
+    await writeSkill(builtinRoot, "pimo-jobs", "定时任务技能。");
     await writeSkill(builtinRoot, "other", "其他技能。");
 
     const withBuiltin = await PiRuntime.create({
@@ -136,12 +136,12 @@ describe("全球资源与系统提示", () => {
     handle = await withBuiltin.openSession({
       bot: botFor(env.workspace),
       targetKey,
-      persona: { ...persona, skills: ["pi-im-jobs"] },
+      persona: { ...persona, skills: ["pimo-jobs"] },
     });
 
     const skills = handle.session.resourceLoader.getSkills().skills.map((skill) => skill.name);
 
-    expect(skills).toEqual(["pi-im-jobs"]);
+    expect(skills).toEqual(["pimo-jobs"]);
   });
 
   it("任务会话按目录覆盖保存会话文件，并在交互请求处直接取消", async () => {

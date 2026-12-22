@@ -18,6 +18,6 @@
 | CLI | Commander.js |
 | CLI 控制接口 | HTTP/JSON over Unix Socket |
 | 未来 Web 接口 | 网关内可选模块，REST＋SSE，默认关闭且仅 loopback |
-| 飞书接入 | 飞书官方 Node.js SDK |
+| 渠道接入 | 静态渠道注册表，当前内置飞书官方 Node.js SDK 适配器 |
 | 服务管理 | systemd 用户服务，登录后启动 |
 | 日志 | 标准输出和标准错误，由 journald 收集 |

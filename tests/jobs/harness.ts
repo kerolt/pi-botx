@@ -131,7 +131,7 @@ export interface JobsTestEnvOptions {
 
 /** 任务测试环境：真实状态库、真实 PiRuntime 与记录发送内容的适配器。 */
 export async function createJobsTestEnv(options: JobsTestEnvOptions = {}): Promise<JobsTestEnv> {
-  const root = await mkdtemp(join(tmpdir(), "pi-im-jobs-"));
+  const root = await mkdtemp(join(tmpdir(), "pimo-jobs-"));
   const agentDir = join(root, "agent");
   const workspace = join(root, "workspace");
   const evidencePath = join(root, "input-log.jsonl");

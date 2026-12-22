@@ -38,7 +38,7 @@ Pi SDK 创建和管理的会话对象。它拥有一个对话的模型、工具�
 
 ## PersonaPreset
 
-机器人人格定义。主要包含人格名称、说明和系统提示内容，可选关联技能与工具。CLI 使用 `persona`，飞书命令使用 `/preset` 和 `/persona`。
+机器人人格定义。主要包含人格名称、说明和系统提示内容，可选关联技能与工具。CLI 使用 `persona`，聊天命令使用 `/preset` 和 `/persona`。
 
 ## Control Request
 

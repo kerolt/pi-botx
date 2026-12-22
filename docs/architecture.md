@@ -2,14 +2,14 @@
 
 ## 边界
 
-`pimo` 是独立的后台网关命令。它通过 Pi SDK 管理会话，通过消息渠道适配器连接飞书。
+`pimo` 是独立的后台网关命令。它通过 Pi SDK 管理会话，通过统一的消息渠道适配器抽象接入各类 IM 平台与客户端；当前已实现飞书（`feishu`）渠道。
 
 普通 `pi` 与 `pimo` 共享 agent directory 中的模型、凭据、扩展、技能和 MCP 配置。两者使用独立的进程和会话目录。
 
 ```mermaid
 flowchart TB
-    User["飞书用户"] --> Feishu["飞书开放平台"]
-    Feishu --> Adapter["channel/feishu"]
+    User["聊天用户"] --> Platform["消息平台 / 客户端（当前：飞书）"]
+    Platform --> Adapter["渠道适配器（如 channel/feishu）"]
     Adapter --> Ingress["入站处理"]
     Ingress --> Queue["持久队列"]
     Queue --> Router["会话路由"]
@@ -93,7 +93,7 @@ sequenceDiagram
     participant CLI as pimo run
     participant Core as Gateway
     participant DB as SQLite
-    participant Feishu as 飞书 Channel
+    participant Channel as 渠道适配器（如飞书）
 
     Systemd->>CLI: 启动进程
     CLI->>Core: 加载配置与渠道注册表
@@ -101,8 +101,8 @@ sequenceDiagram
     Core->>Core: 加载 Bot 与 PersonaPreset
     Core->>Core: 恢复未开始任务
     Core->>Core: 启动 Unix Socket
-    Core->>Feishu: 连接机器人
-    Feishu-->>Core: 连接成功
+    Core->>Channel: 连接机器人
+    Channel-->>Core: 连接成功
     Core-->>CLI: 服务就绪
 ```
 
@@ -110,14 +110,14 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant Feishu as 飞书 Channel
+    participant Channel as 渠道适配器（如飞书）
     participant Gateway
     participant DB as SQLite
     participant Queue
     participant Pi as AgentSession
     participant Delivery
 
-    Feishu->>Gateway: NormalizedMessage 与原始事件
+    Channel->>Gateway: NormalizedMessage 与原始事件
     Gateway->>DB: 按事件 ID 持久去重
     Gateway->>Gateway: 校验发送者与触发规则
     Gateway->>DB: 保存入站任务
@@ -126,9 +126,9 @@ sequenceDiagram
     Router->>Pi: 获取或恢复 AgentSession
     Queue->>Pi: 提交消息
     Pi-->>Delivery: 文本、推理和工具事件
-    Delivery-->>Feishu: 流式卡片或进度消息
+    Delivery-->>Channel: 流式卡片或进度消息
     Pi-->>Delivery: agent_settled
-    Delivery-->>Feishu: 最终回答
+    Delivery-->>Channel: 最终回答
     Delivery->>DB: 保存投递回执
 ```
 

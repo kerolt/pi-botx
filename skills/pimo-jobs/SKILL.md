@@ -1,5 +1,5 @@
 ---
-name: pi-im-jobs
+name: pimo-jobs
 description: 在当前聊天创建和管理 pimo 定时任务。用户要求定时推送、周期提醒、每天或每周固定时间执行命令或 agent 任务、查看或停用已有定时任务时使用。
 ---
 
