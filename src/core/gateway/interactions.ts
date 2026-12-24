@@ -219,19 +219,22 @@ export class InteractionCoordinator {
       };
     }
 
+    const request = parseRequest(record);
+    const prompt = request.prompt;
+
     if (record.state !== "pending") {
       return {
         kind: "rejected",
         requestId: record.requestId,
+        prompt,
         reason: `请求已经${stateText(record.state)}，不会重复结算`,
       };
     }
 
-    const request = parseRequest(record);
     const contentProblem = responseProblem(request, answer.response);
 
     if (contentProblem !== undefined) {
-      return { kind: "rejected", requestId: record.requestId, reason: contentProblem };
+      return { kind: "rejected", requestId: record.requestId, prompt, reason: contentProblem };
     }
 
     const bot = this.#bots.get(record.botId);
@@ -243,7 +246,7 @@ export class InteractionCoordinator {
     const accessProblem = answerAccessProblem(bot, record, request, answer);
 
     if (accessProblem !== undefined) {
-      return { kind: "rejected", requestId: record.requestId, reason: accessProblem };
+      return { kind: "rejected", requestId: record.requestId, prompt, reason: accessProblem };
     }
 
     const handle = this.#resolveHandle(record.targetKey);
@@ -260,6 +263,7 @@ export class InteractionCoordinator {
     return {
       kind: "answered",
       requestId: record.requestId,
+      prompt,
       summary: summaryText(request.input, answer.response),
     };
   }

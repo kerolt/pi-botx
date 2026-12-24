@@ -142,6 +142,8 @@ export const InteractionAnswerOutcomeSchema = Type.Union([
     {
       kind: Type.Literal("answered"),
       requestId: IdentifierSchema,
+      /** 提问正文，卡片更新后回显，方便回顾当时的提问。 */
+      prompt: Type.String({ minLength: 1, maxLength: 4096 }),
       /** 回答摘要，卡片更新时展示。 */
       summary: Type.String({ maxLength: 512 }),
     },
@@ -151,6 +153,7 @@ export const InteractionAnswerOutcomeSchema = Type.Union([
     {
       kind: Type.Literal("rejected"),
       requestId: Type.Optional(IdentifierSchema),
+      prompt: Type.Optional(Type.String({ minLength: 1, maxLength: 4096 })),
       reason: Type.String({ minLength: 1, maxLength: 512 }),
     },
     { additionalProperties: false },

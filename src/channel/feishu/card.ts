@@ -86,6 +86,7 @@ type FormChild = FormField | CardSubmitButton;
 
 type InteractionCardElement =
   | { tag: "markdown"; content: string; text_size?: "notation" }
+  | { tag: "hr" }
   | { tag: "form"; name: string; elements: FormChild[] }
   | {
       tag: "column_set";
@@ -334,9 +335,20 @@ export function buildInteractionCard(input: InteractionCardInput): InteractionCa
   };
 }
 
-/** 回答处理完成后替换原卡片：成功显示摘要，拒绝显示原因。 */
+/** 回答处理完成后替换原卡片：保留提问正文，成功显示摘要，拒绝显示原因。 */
 export function buildInteractionResultCard(outcome: InteractionAnswerOutcome): InteractionCard {
   const answered = outcome.kind === "answered";
+  const prompt = outcome.prompt;
+  const elements: InteractionCardElement[] = [];
+
+  if (prompt !== undefined) {
+    elements.push({ tag: "markdown", content: prompt }, { tag: "hr" });
+  }
+
+  elements.push({
+    tag: "markdown",
+    content: answered ? outcome.summary : outcome.reason,
+  });
 
   return {
     schema: "2.0",
@@ -348,14 +360,7 @@ export function buildInteractionResultCard(outcome: InteractionAnswerOutcome): I
         content: answered ? CARD_ANSWERED_TITLE : CARD_REJECTED_TITLE,
       },
     },
-    body: {
-      elements: [
-        {
-          tag: "markdown",
-          content: answered ? outcome.summary : outcome.reason,
-        },
-      ],
-    },
+    body: { elements },
   };
 }
 

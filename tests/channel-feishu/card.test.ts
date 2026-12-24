@@ -196,29 +196,43 @@ describe("卡片构造", () => {
     });
   });
 
-  it("回答结果卡片显示摘要或拒绝原因，不再带交互组件", () => {
+  it("回答结果卡片保留提问正文并显示摘要或拒绝原因，不再带交互组件", () => {
     const answered = buildInteractionResultCard({
       kind: "answered",
       requestId: "req_1",
+      prompt: "是否继续部署？",
       summary: "已记录：是",
     });
-    const rejected = buildInteractionResultCard({ kind: "rejected", reason: "只有管理员可以回答" });
+    const rejected = buildInteractionResultCard({
+      kind: "rejected",
+      prompt: "是否继续部署？",
+      reason: "只有管理员可以回答",
+    });
 
     expect(answered.schema).toBe("2.0");
     expect(answered.header.template).toBe("green");
     expect(answered.header.title.content).toBe("已记录回答");
-    expect(markdownOf(answered)).toBe("已记录：是");
+    expect(answered.body.elements).toEqual([
+      { tag: "markdown", content: "是否继续部署？" },
+      { tag: "hr" },
+      { tag: "markdown", content: "已记录：是" },
+    ]);
     expect(formOf(answered)).toBeUndefined();
     expect(confirmButtonsOf(answered)).toEqual([]);
     expect(rejected.header.template).toBe("orange");
     expect(rejected.header.title.content).toBe("回答未被接受");
-    expect(markdownOf(rejected)).toBe("只有管理员可以回答");
+    expect(rejected.body.elements).toEqual([
+      { tag: "markdown", content: "是否继续部署？" },
+      { tag: "hr" },
+      { tag: "markdown", content: "只有管理员可以回答" },
+    ]);
   });
 
   it("回调响应把卡片包在 card.type=raw 里", () => {
     const result = buildInteractionResultCard({
       kind: "answered",
       requestId: "req_1",
+      prompt: "是否继续部署？",
       summary: "已记录：是",
     });
 

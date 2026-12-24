@@ -145,7 +145,11 @@ describe("卡片回答：成功结算", () => {
       answerOf(selectRecord.requestId, { kind: "select", optionIds: ["option-2"] }),
     );
 
-    expect(outcome).toMatchObject({ kind: "answered", summary: "已选择：生产环境" });
+    expect(outcome).toMatchObject({
+      kind: "answered",
+      prompt: JSON.parse(selectRecord.requestJson).prompt,
+      summary: "已选择：生产环境",
+    });
     await currentGateway().drain();
 
     expect(await readInteractionEvidence(testEnv)).toEqual([
