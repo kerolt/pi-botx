@@ -141,4 +141,5 @@ pimo upgrade --dry-run # 仅预览将执行的命令与重启计划
 | [构建、测试与发布](./docs/release.md) | TypeScript 构建、测试策略、CI 产物校验与 npm OIDC 发布流程 |
 | [技术选型](./docs/technology-decisions.md) | 核心依赖与工程选型一览 |
 | [术语表](./docs/glossary.md) | 项目内关键术语定义 |
-| [架构决策记录](./docs/adr/) | 已接受的技术方案与演进记录（ADR 0001～0028） |
+| [架构决策记录](./docs/adr/) | 已接受的技术方案与演进记录（ADR 0001～0029） |
+| [变更日志](./CHANGELOG.md) | 按版本整理的新增、变更与修复记录 |
