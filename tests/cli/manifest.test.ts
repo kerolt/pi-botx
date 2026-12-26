@@ -21,8 +21,8 @@ describe("包清单", () => {
     const manifest = readManifest();
 
     expect(manifest.name).toBe("@kerolt/pimo");
-    expect(await readPackageVersion()).toBe("1.1.0");
-    expect(manifest.version).toBe("1.1.0");
+    expect(await readPackageVersion()).toBe("1.2.0");
+    expect(manifest.version).toBe("1.2.0");
   });
 
   it("bin 指向构建后的 CLI 入口，产物只含 dist 与文档", async () => {

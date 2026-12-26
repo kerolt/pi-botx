@@ -6,6 +6,8 @@
 
 ## [未发布]
 
+## [1.2.0] - 2026-12-26
+
 ### 新增
 
 - 新增退出与恢复生命周期提示：支持通过 systemd `ExecStopPost` 调用 `pimo notify-exit` 发送退出提示，主进程启动并恢复渠道连接后发送恢复提示（ADR 0029）。
@@ -166,7 +168,8 @@
 
 - 飞书传输错误输出脱敏，避免日志或回执泄露凭据信息。
 
-[未发布]: https://github.com/kerolt/pimo/compare/v1.1.0...HEAD
+[未发布]: https://github.com/kerolt/pimo/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/kerolt/pimo/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/kerolt/pimo/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/kerolt/pimo/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kerolt/pimo/compare/v0.10.0...v1.0.0
