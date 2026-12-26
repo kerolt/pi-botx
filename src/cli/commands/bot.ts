@@ -2,6 +2,7 @@ import type { ChannelRuntimeStatus } from "../../core/channel/manager.ts";
 import type { PiImPaths } from "../../core/config/paths.ts";
 import type { ChannelProbeResult } from "../../core/contracts/channel.ts";
 import type { BotDetail, BotSummary } from "../../core/control/types.ts";
+import { formatDisplayTimestamp } from "../../core/time.ts";
 import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
 import { printJson } from "../io.ts";
 import { getBotFromDisk, listBotsFromDisk } from "../offline.ts";
@@ -169,7 +170,7 @@ function printStatus(
     ["渠道", status.channel],
     ["状态", status.state],
     ["详情", status.detail],
-    ["更新时间", status.updatedAt],
+    ["更新时间", formatDisplayTimestamp(status.updatedAt)],
   ]);
 
   const panel = commandPanelSummary(status);

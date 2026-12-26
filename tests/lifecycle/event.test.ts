@@ -9,6 +9,7 @@ import {
   clearGracefulStopMarker,
   consumeGracefulStopMarker,
   exitContextFromEnv,
+  formatNoticeTimestamp,
   writeGracefulStopMarker,
 } from "../../src/core/lifecycle/event.ts";
 
@@ -151,26 +152,37 @@ describe("退出类型判定", () => {
 describe("提示文案组装", () => {
   const occurredAt = "2026-12-26T04:05:00.000Z";
 
+  it("按指定时区格式化面向用户展示的时间", () => {
+    expect(formatNoticeTimestamp(occurredAt, "Asia/Shanghai")).toBe("2026-12-26 12:05:00");
+    expect(formatNoticeTimestamp(occurredAt, "UTC")).toBe("2026-12-26 04:05:00");
+    expect(formatNoticeTimestamp("invalid-time", "Asia/Shanghai")).toBe("invalid-time");
+  });
+
   it("区分正常停止与异常退出文案", () => {
     const graceful = buildExitNotice(
       { reason: "graceful_stop", abnormal: false, detail: "服务收到 SIGTERM 后正常停止" },
       occurredAt,
+      "Asia/Shanghai",
     );
     const crash = buildExitNotice(
       { reason: "crash", abnormal: true, detail: "进程异常退出（退出码 1）" },
       occurredAt,
+      "Asia/Shanghai",
     );
 
     expect(graceful.kind).toBe("exit");
+    expect(graceful.occurredAt).toBe(occurredAt);
     expect(graceful.title).toContain("已停止");
+    expect(graceful.lines.join("\n")).toContain("2026-12-26 12:05:00");
     expect(crash.title).toContain("异常退出");
     expect(crash.lines.join("\n")).toContain("退出码 1");
   });
 
   it("启动提示结合上次退出事件区分首次启动、正常重启与异常恢复", () => {
-    const initial = buildStartNotice(undefined, occurredAt);
+    const initial = buildStartNotice(undefined, occurredAt, "Asia/Shanghai");
     expect(initial.reason).toBe("initial_start");
     expect(initial.notice.title).toContain("已启动");
+    expect(initial.notice.lines.join("\n")).toContain("2026-12-26 12:05:00");
 
     const normal = buildStartNotice(
       {
@@ -185,9 +197,11 @@ describe("提示文案组装", () => {
         unknownCount: 0,
       },
       occurredAt,
+      "Asia/Shanghai",
     );
     expect(normal.reason).toBe("normal_restart");
     expect(normal.notice.lines.join("\n")).toContain("正常重启");
+    expect(normal.notice.lines.join("\n")).toContain("2026-12-26 12:00:00");
 
     const recovery = buildStartNotice(
       {
@@ -203,9 +217,11 @@ describe("提示文案组装", () => {
         detail: "内存不足被系统终止（OOM）",
       },
       occurredAt,
+      "Asia/Shanghai",
     );
     expect(recovery.reason).toBe("abnormal_recovery");
     expect(recovery.notice.title).toContain("异常退出恢复");
     expect(recovery.notice.lines.join("\n")).toContain("OOM");
+    expect(recovery.notice.lines.join("\n")).toContain("2026-12-26 12:00:00");
   });
 });

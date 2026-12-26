@@ -18,6 +18,7 @@ import { JobError } from "../jobs/schedule.ts";
 import type { ScheduleService } from "../jobs/service.ts";
 import { targetKeyOf } from "../jobs/service.ts";
 import type { StateStore } from "../state/store.ts";
+import { formatDisplayTimeShort, formatOptionalDisplayTimestamp } from "../time.ts";
 import { formatContextUsage } from "./context-window.ts";
 import { GatewayError } from "./errors.ts";
 import { commandReply, errorReply, successReply, warningReply } from "./replies.ts";
@@ -1052,7 +1053,7 @@ async function jobReply(
           title: "定时任务",
           sections: [
             {
-              markdown: `已恢复 ${resumed.title}（${resumed.id}），下次执行 ${resumed.nextRunAt ?? "无"}。`,
+              markdown: `已恢复 ${resumed.title}（${resumed.id}），下次执行 ${formatOptionalDisplayTimestamp(resumed.nextRunAt, resumed.timezone) ?? "无"}。`,
             },
           ],
         });
@@ -1091,13 +1092,9 @@ function roleLabel(role: "user" | "assistant" | "tool"): string {
   }
 }
 
-/** 本地时间 HH:MM。 */
+/** 本地时间 HH:MM（默认 UTC+8）。 */
 function formatHistoryTime(timestamp: number): string {
-  const date = new Date(timestamp);
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-
-  return `${hours}:${minutes}`;
+  return formatDisplayTimeShort(timestamp);
 }
 
 function truncate(content: string): string {

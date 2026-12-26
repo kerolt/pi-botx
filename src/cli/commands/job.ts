@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { JobDelivery, ScheduledJob, ScheduledJobRun } from "../../core/state/types.ts";
+import { formatDisplayTimestamp, formatOptionalDisplayTimestamp } from "../../core/time.ts";
 import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
 import { printJson } from "../io.ts";
 import { type ControlCommandOptions, printFields } from "./common.ts";
@@ -32,7 +33,7 @@ export async function jobListCommand(options: JobListOptions): Promise<void> {
         job.title,
         job.expression,
         job.timezone,
-        job.nextRunAt ?? "-",
+        formatOptionalDisplayTimestamp(job.nextRunAt, job.timezone) ?? "-",
       ].join("  "),
     );
   }
@@ -63,8 +64,8 @@ export async function jobShowCommand(options: JobShowOptions): Promise<void> {
     ["目标", `${job.channel} ${job.tenantOrDomain} ${job.chatId} ${job.threadId ?? "-"}`],
     ["日程", `${job.expression}（${job.timezone}）`],
     ["投递", job.delivery === "card" ? "卡片" : "Markdown 消息"],
-    ["下次执行", job.nextRunAt],
-    ["最近执行", job.lastRunAt],
+    ["下次执行", formatOptionalDisplayTimestamp(job.nextRunAt, job.timezone)],
+    ["最近执行", formatOptionalDisplayTimestamp(job.lastRunAt, job.timezone)],
     ["失败次数", String(job.failureCount)],
     ["模型", job.model],
     ["创建者", `${job.creatorName}（${job.creatorId}）`],
@@ -199,7 +200,7 @@ export async function jobRunCommand(options: JobActionOptions): Promise<void> {
 
   printFields(options.io, [
     ["运行状态", run.state],
-    ["轮次", run.occurrenceAt],
+    ["轮次", formatDisplayTimestamp(run.occurrenceAt)],
     ["消息 ID", run.messageId],
     ["错误", run.error],
     ["会话文件", run.sessionFile],
@@ -230,7 +231,7 @@ export async function jobHistoryCommand(options: JobHistoryOptions): Promise<voi
   for (const run of runs) {
     options.io.stdout(
       [
-        run.occurrenceAt,
+        formatDisplayTimestamp(run.occurrenceAt),
         run.state,
         run.messageId ?? "-",
         run.error ?? "-",
@@ -262,7 +263,7 @@ function printJobResult(options: JobCommandResultOptions, job: ScheduledJob, not
   }
 
   options.io.stdout(
-    `${note} ${job.id}：${job.title}（${job.status}），下次执行 ${job.nextRunAt ?? "无"}`,
+    `${note} ${job.id}：${job.title}（${job.status}），下次执行 ${formatOptionalDisplayTimestamp(job.nextRunAt, job.timezone) ?? "无"}`,
   );
 }
 

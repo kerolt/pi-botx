@@ -61,6 +61,7 @@ describe("CLI 只读命令", () => {
     await statusCommand({ socketPath: runtime.socketPath, json: false, io });
 
     expect(stdout.join("\n")).toContain("网关：运行中");
+    expect(stdout.join("\n")).toMatch(/启动时间：\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/m);
     expect(stdout.join("\n")).toContain("会话绑定：0");
     expect(stdout.join("\n")).toContain("生命周期提示：退出提示 开启，启动提示 开启");
   });

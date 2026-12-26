@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { writeFileAtomic } from "../config/atomic.ts";
 import type { LifecycleNotice } from "../contracts/notice.ts";
 import type { LifecycleEventRecord } from "../state/types.ts";
+import { formatDisplayTimestamp } from "../time.ts";
 
 export const GRACEFUL_STOP_MARKER_FILE = "graceful-stop.json";
 
@@ -176,11 +177,19 @@ export function classifyExitEvent(
   };
 }
 
+/** 把 ISO 时间格式化为面向用户阅读的展示时间（默认 UTC+8）。 */
+export function formatNoticeTimestamp(isoTimestamp: string, timeZone?: string): string {
+  return formatDisplayTimestamp(isoTimestamp, timeZone);
+}
+
 /** 构造退出生命周期提示。 */
 export function buildExitNotice(
   classification: ExitClassification,
   occurredAt: string,
+  timeZone?: string,
 ): LifecycleNotice {
+  const displayTime = formatNoticeTimestamp(occurredAt, timeZone);
+
   if (!classification.abnormal) {
     return {
       kind: "exit",
@@ -190,7 +199,7 @@ export function buildExitNotice(
       lines: [
         "服务已正常停止，当前暂时无法响应消息。",
         `停止说明：${classification.detail}`,
-        `发生时间：${occurredAt}`,
+        `发生时间：${displayTime}`,
       ],
     };
   }
@@ -203,7 +212,7 @@ export function buildExitNotice(
     lines: [
       "服务发生异常退出，当前暂时无法响应消息，systemd 将自动尝试重启。",
       `退出原因：${classification.detail}`,
-      `发生时间：${occurredAt}`,
+      `发生时间：${displayTime}`,
     ],
   };
 }
@@ -212,7 +221,10 @@ export function buildExitNotice(
 export function buildStartNotice(
   lastExit: LifecycleEventRecord | undefined,
   occurredAt: string,
+  timeZone?: string,
 ): { reason: StartReason; notice: LifecycleNotice } {
+  const displayTime = formatNoticeTimestamp(occurredAt, timeZone);
+
   if (lastExit === undefined) {
     return {
       reason: "initial_start",
@@ -221,10 +233,12 @@ export function buildStartNotice(
         reason: "initial_start",
         occurredAt,
         title: "PIMO 已启动并就绪",
-        lines: ["服务已完成启动并恢复渠道连接，可以正常对话。", `恢复时间：${occurredAt}`],
+        lines: ["服务已完成启动并恢复渠道连接，可以正常对话。", `恢复时间：${displayTime}`],
       },
     };
   }
+
+  const lastExitTime = formatNoticeTimestamp(lastExit.occurredAt, timeZone);
 
   if (lastExit.reason === GRACEFUL_STOP_REASON) {
     return {
@@ -236,8 +250,8 @@ export function buildStartNotice(
         title: "PIMO 已恢复运行",
         lines: [
           "正常重启完成，渠道连接与调度已恢复，可以继续对话。",
-          `上次停止时间：${lastExit.occurredAt}`,
-          `恢复时间：${occurredAt}`,
+          `上次停止时间：${lastExitTime}`,
+          `恢复时间：${displayTime}`,
         ],
       },
     };
@@ -255,8 +269,8 @@ export function buildStartNotice(
       lines: [
         "服务在异常退出后已重新启动并恢复渠道连接，可以继续对话。",
         `上次退出原因：${exitSummary}`,
-        `上次退出时间：${lastExit.occurredAt}`,
-        `恢复时间：${occurredAt}`,
+        `上次退出时间：${lastExitTime}`,
+        `恢复时间：${displayTime}`,
       ],
     },
   };

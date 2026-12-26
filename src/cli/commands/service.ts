@@ -1,4 +1,5 @@
 import type { PiImPaths } from "../../core/config/paths.ts";
+import { formatDisplayTimestamp } from "../../core/time.ts";
 import { type CliIo, printJson } from "../io.ts";
 import { migrateService } from "../systemd/migrate.ts";
 import {
@@ -112,7 +113,8 @@ export async function logsCommand(
   }
 
   for (const entry of report.entries) {
-    options.io.stdout(`${entry.time}\t${entry.priority}\t${entry.message}`);
+    const time = entry.time === "" ? "" : formatDisplayTimestamp(entry.time);
+    options.io.stdout(`${time}\t${entry.priority}\t${entry.message}`);
   }
 }
 

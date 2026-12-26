@@ -1,5 +1,6 @@
 import type { SessionSummary } from "../../core/control/types.ts";
 import type { SessionBindingSummary } from "../../core/gateway/session-binding.ts";
+import { formatDisplayTimestamp } from "../../core/time.ts";
 import { CliError, controlRequest, isControlUnavailable } from "../client.ts";
 import { printJson } from "../io.ts";
 import { type ControlCommandOptions, displayTargetKey, printFields } from "./common.ts";
@@ -131,7 +132,7 @@ export async function sessionShowCommand(options: SessionShowOptions): Promise<v
     ["人格", session.personaId],
     ["会话文件", session.sessionFile],
     ["工作区", session.workspace],
-    ["创建时间", session.createdAt],
-    ["更新时间", session.updatedAt],
+    ["创建时间", formatDisplayTimestamp(session.createdAt)],
+    ["更新时间", formatDisplayTimestamp(session.updatedAt)],
   ]);
 }
