@@ -72,7 +72,7 @@ describe("迁移版本校验", () => {
     const rows = db.prepare("SELECT version FROM schema_migrations ORDER BY version").all();
     db.close();
 
-    expect(rows.map((row) => row.version)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(rows.map((row) => row.version)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 });
 
@@ -82,6 +82,10 @@ describe("迁移版本 9", () => {
 
   function createVersion8Database(targets: Array<{ key: string; workspace: string }>): void {
     const db = new DatabaseSync(temp.path);
+    db.exec("DROP TABLE lifecycle_notice_deliveries");
+    db.exec("DROP TABLE lifecycle_events");
+    db.exec("DROP INDEX inbound_events_conversation_type");
+    db.exec("ALTER TABLE inbound_events DROP COLUMN conversation_type");
     db.exec("DROP TABLE chat_workspaces");
     db.exec(`
       CREATE TABLE target_workspaces (
@@ -90,7 +94,7 @@ describe("迁移版本 9", () => {
         updated_at TEXT NOT NULL
       ) STRICT
     `);
-    db.exec("DELETE FROM schema_migrations WHERE version = 9");
+    db.exec("DELETE FROM schema_migrations WHERE version >= 9");
     const insert = db.prepare(
       "INSERT INTO target_workspaces (target_key, workspace, updated_at) VALUES (?, ?, ?)",
     );
@@ -132,5 +136,71 @@ describe("迁移版本 9", () => {
     expect(columns.map((column) => column.name)).toEqual(["chat_key", "workspace", "updated_at"]);
     expect(columns.every((column) => column.notnull === 1)).toBe(true);
     expect(columns[0]?.pk).toBe(1);
+  });
+});
+
+describe("迁移版本 10", () => {
+  const directKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_direct\u0001";
+  const groupKey = "support-bot\u0001feishu\u0001tenant-100\u0001oc_group\u0001";
+  const interactionDirectKey =
+    "support-bot\u0001feishu\u0001tenant-100\u0001oc_direct_interact\u0001";
+
+  it("回填 inbound_events.conversation_type 并创建生命周期事件表", () => {
+    const db = new DatabaseSync(temp.path);
+    db.exec("DROP TABLE lifecycle_notice_deliveries");
+    db.exec("DROP TABLE lifecycle_events");
+    db.exec("DROP INDEX inbound_events_conversation_type");
+    db.exec("ALTER TABLE inbound_events DROP COLUMN conversation_type");
+    db.exec("DELETE FROM schema_migrations WHERE version >= 10");
+
+    db.prepare(
+      "INSERT INTO inbound_events (bot_id, event_id, target_key, received_at) VALUES (?, ?, ?, ?)",
+    ).run("support-bot", "evt-direct", directKey, APPLIED_AT);
+    db.prepare(
+      "INSERT INTO turns (id, bot_id, event_id, target_key, state, created_at, updated_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(
+      "turn-direct",
+      "support-bot",
+      "evt-direct",
+      directKey,
+      "succeeded",
+      APPLIED_AT,
+      APPLIED_AT,
+      JSON.stringify({ conversation: { type: "direct" } }),
+    );
+
+    db.prepare(
+      "INSERT INTO inbound_events (bot_id, event_id, target_key, received_at) VALUES (?, ?, ?, ?)",
+    ).run("support-bot", "evt-group", groupKey, APPLIED_AT);
+    db.prepare(
+      "INSERT INTO turns (id, bot_id, event_id, target_key, state, created_at, updated_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(
+      "turn-group",
+      "support-bot",
+      "evt-group",
+      groupKey,
+      "succeeded",
+      APPLIED_AT,
+      APPLIED_AT,
+      JSON.stringify({ conversation: { type: "group" } }),
+    );
+
+    db.prepare(
+      "INSERT INTO inbound_events (bot_id, event_id, target_key, received_at) VALUES (?, ?, ?, ?)",
+    ).run("support-bot", "evt-interact", interactionDirectKey, APPLIED_AT);
+    db.prepare(
+      "INSERT INTO interactions (request_id, bot_id, target_key, conversation_type, request_json, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run("req-1", "support-bot", interactionDirectKey, "direct", "{}", "answered", APPLIED_AT);
+    db.close();
+
+    const reopened = StateStore.open({ path: temp.path });
+    const directKeys = reopened.inboundEvents.listDistinctTargetKeysByConversationType("direct");
+    const groupKeys = reopened.inboundEvents.listDistinctTargetKeysByConversationType("group");
+    expect(reopened.schemaVersion()).toBe(10);
+    expect(reopened.lifecycleEvents.latest()).toBeUndefined();
+    reopened.close();
+
+    expect(directKeys).toEqual([directKey, interactionDirectKey].sort());
+    expect(groupKeys).toEqual([groupKey]);
   });
 });

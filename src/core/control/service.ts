@@ -1,7 +1,7 @@
 import { ChannelError, type ChannelErrorKind } from "../channel/errors.ts";
 import type { ChannelManager, ChannelRuntimeStatus } from "../channel/manager.ts";
 import type { ResolvedCredentials } from "../config/credentials.ts";
-import type { PiImConfig } from "../config/schema.ts";
+import { type PiImConfig, resolveLifecycleConfig } from "../config/schema.ts";
 import type { ChannelProbeResult } from "../contracts/channel.ts";
 import { assertOutboundSupported } from "../contracts/channel.ts";
 import type { DeliveryReceipt } from "../contracts/delivery.ts";
@@ -34,6 +34,7 @@ import type {
   BotDetail,
   BotSummary,
   ChannelStatus,
+  LifecycleStatus,
   PersonaSummary,
   ReloadResult,
   ResolveUnknownResult,
@@ -98,7 +99,15 @@ export class ControlService {
     const mergedPersonas = new Map(this.#personas);
     for (const [id, persona] of personas) mergedPersonas.set(id, persona);
 
-    this.#config = { ...this.#config, bots };
+    // 运行期重载同步刷新 lifecycle 配置，保留需重启生效的运行时项。
+    const runtime = { ...this.#config.runtime };
+    if (config.runtime.lifecycle === undefined) {
+      delete runtime.lifecycle;
+    } else {
+      runtime.lifecycle = config.runtime.lifecycle;
+    }
+
+    this.#config = { ...this.#config, runtime, bots };
     this.#personas = mergedPersonas;
     this.#credentials = { ...this.#credentials, ...credentials };
   }
@@ -125,6 +134,32 @@ export class ControlService {
       database: this.#state.info(),
       sessions: { bindings: this.#state.bindings.list().length },
       jobs: this.#state.scheduledJobs.counts(),
+      lifecycle: this.#lifecycleStatus(),
+    };
+  }
+
+  #lifecycleStatus(): LifecycleStatus {
+    const lifecycle = resolveLifecycleConfig(this.#config.runtime);
+    const last = this.#state.lifecycleEvents.latest();
+
+    return {
+      notifyOnExit: lifecycle.notifyOnExit,
+      notifyOnStart: lifecycle.notifyOnStart,
+      cooldownSeconds: lifecycle.cooldownSeconds,
+      ...(last === undefined
+        ? {}
+        : {
+            lastEvent: {
+              kind: last.kind,
+              reason: last.reason,
+              occurredAt: last.occurredAt,
+              decision: last.decision,
+              targetCount: last.targetCount,
+              deliveredCount: last.deliveredCount,
+              failedCount: last.failedCount,
+              unknownCount: last.unknownCount,
+            },
+          }),
     };
   }
 

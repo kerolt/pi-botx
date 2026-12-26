@@ -13,7 +13,10 @@ export async function statusCommand(options: ControlCommandOptions): Promise<voi
 
   const io = options.io;
   const channels = status.channels
-    .map((channel) => `${channel.channel}（${channel.state}）`)
+    .map(
+      (channel) =>
+        `${channel.channel}（${channel.state}，${channel.noticeSupported ? "支持提示" : "不支持提示"}）`,
+    )
     .join("，");
   const queue = Object.entries(status.queue)
     .map(([state, count]) => `${state} ${count}`)
@@ -37,4 +40,15 @@ export async function statusCommand(options: ControlCommandOptions): Promise<voi
   io.stdout(
     `定时任务：活动 ${status.jobs.active}，暂停 ${status.jobs.paused}，已完成 ${status.jobs.done}，执行中 ${status.jobs.running}`,
   );
+  const exitSwitch = status.lifecycle.notifyOnExit ? "开启" : "关闭";
+  const startSwitch = status.lifecycle.notifyOnStart ? "开启" : "关闭";
+  io.stdout(
+    `生命周期提示：退出提示 ${exitSwitch}，启动提示 ${startSwitch}，冷却 ${status.lifecycle.cooldownSeconds} 秒`,
+  );
+  if (status.lifecycle.lastEvent !== undefined) {
+    const event = status.lifecycle.lastEvent;
+    io.stdout(
+      `最近生命周期事件：${event.kind}（${event.reason}，${event.decision}，${event.occurredAt}，成功 ${event.deliveredCount}/${event.targetCount}）`,
+    );
+  }
 }

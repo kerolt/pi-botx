@@ -61,12 +61,13 @@ export interface SessionBinding {
 
 export type SessionBindingInput = Omit<SessionBinding, "createdAt" | "updatedAt">;
 
-/** 已接受的入站事件，用于按 botId + eventId 持久去重。 */
+/** 已接受的入站事件，用于按 botId + eventId 持久去重并记录会话类型。 */
 export interface InboundEventRecord {
   botId: string;
   eventId: string;
   targetKey: string;
   receivedAt: string;
+  conversationType?: string;
 }
 
 /** 一次入站消息触发的任务。 */
@@ -317,4 +318,86 @@ export interface StateDatabaseInfo {
   journalMode: string;
   foreignKeys: boolean;
   busyTimeoutMs: number;
+}
+
+/** 生命周期事件类型。 */
+export const LIFECYCLE_EVENT_KINDS = ["exit", "start"] as const;
+
+export type LifecycleEventKind = (typeof LIFECYCLE_EVENT_KINDS)[number];
+
+/** 生命周期通知处理决策。 */
+export const LIFECYCLE_EVENT_DECISIONS = [
+  "sent",
+  "disabled",
+  "suppressed_duplicate",
+  "suppressed_cooldown",
+  "no_targets",
+  "no_capable_channel",
+  "send_failed",
+] as const;
+
+export type LifecycleEventDecision = (typeof LIFECYCLE_EVENT_DECISIONS)[number];
+
+/** 单目标生命周期提示的投递结果。 */
+export const LIFECYCLE_DELIVERY_STATUSES = ["delivered", "failed", "unknown", "skipped"] as const;
+
+export type LifecycleDeliveryStatus = (typeof LIFECYCLE_DELIVERY_STATUSES)[number];
+
+/** 状态库中的生命周期事件记录。 */
+export interface LifecycleEventRecord {
+  id: string;
+  kind: LifecycleEventKind;
+  reason: string;
+  serviceResult?: string;
+  exitCode?: string;
+  exitStatus?: string;
+  invocationId?: string;
+  occurredAt: string;
+  decision: LifecycleEventDecision;
+  targetCount: number;
+  deliveredCount: number;
+  failedCount: number;
+  unknownCount: number;
+  detail?: string;
+}
+
+export interface LifecycleEventInput {
+  id: string;
+  kind: LifecycleEventKind;
+  reason: string;
+  serviceResult?: string;
+  exitCode?: string;
+  exitStatus?: string;
+  invocationId?: string;
+  occurredAt: string;
+  decision: LifecycleEventDecision;
+  targetCount: number;
+  deliveredCount: number;
+  failedCount: number;
+  unknownCount: number;
+  detail?: string;
+}
+
+/** 单目标生命周期提示投递明细。 */
+export interface LifecycleNoticeDeliveryRecord {
+  id: string;
+  eventId: string;
+  botId: string;
+  channel: string;
+  targetKey: string;
+  status: LifecycleDeliveryStatus;
+  platformMessageId?: string;
+  error?: string;
+  createdAt: string;
+}
+
+export interface LifecycleNoticeDeliveryInput {
+  id: string;
+  botId: string;
+  channel: string;
+  targetKey: string;
+  status: LifecycleDeliveryStatus;
+  platformMessageId?: string;
+  error?: string;
+  createdAt?: string;
 }

@@ -111,6 +111,7 @@ export function renderUnit(input: UnitInput): string {
     agentEnvironmentLine(input.agentDir),
     "UnsetEnvironment=PI_IM_DATA_DIR",
     `ExecStart=${renderExecStart([input.nodeExecutable, input.cliEntry, "run"])}`,
+    `ExecStopPost=-${renderExecStart([input.nodeExecutable, input.cliEntry, "notify-exit"])}`,
     "Restart=always",
     "RestartSec=5",
     "NoNewPrivileges=true",
@@ -154,6 +155,13 @@ export function ownershipOf(
 export function unitUsesAgentDirectory(content: string, agentDir: string): boolean {
   const expected = agentEnvironmentLine(agentDir);
   return content.split("\n").some((line) => line.trim() === expected);
+}
+
+/** 检查单元是否配置了 `ExecStopPost=` 退出提示钩子。 */
+export function unitHasNotifyExitHook(content: string): boolean {
+  return content
+    .split("\n")
+    .some((line) => line.trim().startsWith("ExecStopPost=") && line.includes("notify-exit"));
 }
 
 function agentEnvironmentLine(agentDir: string): string {

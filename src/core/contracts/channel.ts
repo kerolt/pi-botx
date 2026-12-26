@@ -7,6 +7,7 @@ import type {
   InteractionKind,
 } from "./interaction.ts";
 import type { InboundMessage, OutboundMessage } from "./message.ts";
+import type { ChannelNoticeClient } from "./notice.ts";
 import { ChannelIdSchema, IsoTimestampSchema } from "./primitives.ts";
 import type { DeliveryTarget } from "./target.ts";
 import { ContractError, createParser } from "./validation.ts";
@@ -196,6 +197,11 @@ export interface ChannelOnboarding {
 export interface ChannelAdapterFactory {
   readonly channel: string;
   create(bot: Bot, credentials: ChannelCredentials): ChannelAdapter;
+  /**
+   * 创建生命周期提示客户端，仅使用 Bot 配置与凭据，不建立接收连接。
+   * 渠道不支持独立发送提示时省略该方法，core 跳过该渠道并记录。
+   */
+  createNoticeClient?(bot: Bot, credentials: ChannelCredentials): ChannelNoticeClient;
 }
 
 export const parseChannelCapabilities = createParser(

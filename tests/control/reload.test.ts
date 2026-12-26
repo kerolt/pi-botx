@@ -8,7 +8,7 @@ import {
   withDataDirLock,
   writePiImConfigAtomic,
 } from "../../src/core/config/store.ts";
-import type { BotSummary, ReloadResult } from "../../src/core/control/types.ts";
+import type { BotSummary, ReloadResult, StatusResponse } from "../../src/core/control/types.ts";
 import { parseBot } from "../../src/core/domain/bot.ts";
 import type { PersonaPreset } from "../../src/core/domain/persona.ts";
 import { writePersonaFile } from "../../src/core/persona/store.ts";
@@ -183,5 +183,28 @@ describe("POST /v1/reload", () => {
     await expect(
       controlRequest(runtime.socketPath, "/v1/reload", { method: "POST", body: {} }),
     ).rejects.toThrow(CliError);
+  });
+
+  it("重载同步刷新 runtime.lifecycle 开关配置", async () => {
+    await withDataDirLock(fixture.paths.dataDir, async () => {
+      const config = await readPiImConfigOrDefault(fixture.paths.configPath);
+
+      await writePiImConfigAtomic(fixture.paths.configPath, {
+        ...config,
+        runtime: {
+          ...config.runtime,
+          lifecycle: { notifyOnExit: false, notifyOnStart: false, cooldownSeconds: 60 },
+        },
+      });
+    });
+
+    await reload();
+
+    const status = await controlRequest<StatusResponse>(runtime.socketPath, "/v1/status");
+    expect(status.lifecycle).toMatchObject({
+      notifyOnExit: false,
+      notifyOnStart: false,
+      cooldownSeconds: 60,
+    });
   });
 });

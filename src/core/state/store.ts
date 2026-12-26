@@ -4,6 +4,7 @@ import { DeliveryReceiptRepository } from "./delivery-receipts.ts";
 import { StateError } from "./errors.ts";
 import { InboundEventRepository } from "./inbound-events.ts";
 import { InteractionRepository } from "./interactions.ts";
+import { LifecycleEventRepository } from "./lifecycle-events.ts";
 import { currentSchemaVersion } from "./migrations.ts";
 import { ScheduledJobRepository, ScheduledJobRunRepository } from "./scheduled-jobs.ts";
 import { SessionBindingRepository } from "./session-bindings.ts";
@@ -30,6 +31,7 @@ export class StateStore {
   readonly workspaces: WorkspaceRepository;
   readonly scheduledJobs: ScheduledJobRepository;
   readonly scheduledJobRuns: ScheduledJobRunRepository;
+  readonly lifecycleEvents: LifecycleEventRepository;
   readonly #db: DatabaseSync;
 
   private constructor(db: DatabaseSync) {
@@ -42,6 +44,7 @@ export class StateStore {
     this.workspaces = new WorkspaceRepository(db);
     this.scheduledJobs = new ScheduledJobRepository(db);
     this.scheduledJobRuns = new ScheduledJobRunRepository(db);
+    this.lifecycleEvents = new LifecycleEventRepository(db);
   }
 
   /** 打开状态库并执行版本化迁移。 */

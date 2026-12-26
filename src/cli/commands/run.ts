@@ -1,3 +1,4 @@
+import { writeGracefulStopMarker } from "../../core/lifecycle/event.ts";
 import { defaultChannelRegistry } from "../channels.ts";
 import { type CliIo, printJson } from "../io.ts";
 import { startAgentRuntime } from "../setup.ts";
@@ -23,9 +24,21 @@ export async function runCommand(options: RunCommandOptions): Promise<void> {
     options.io.stdout(`pimo 已启动，控制接口：${runtime.socketPath}`);
   }
 
-  await waitForShutdown();
+  const signal = await waitForShutdown();
   options.io.stdout("正在停止 pimo");
   await runtime.stop();
+
+  const invocationId =
+    process.env.INVOCATION_ID === undefined || process.env.INVOCATION_ID.trim() === ""
+      ? undefined
+      : process.env.INVOCATION_ID.trim();
+
+  await writeGracefulStopMarker(runtime.paths.dataDir, {
+    ...(invocationId === undefined ? {} : { invocationId }),
+    pid: process.pid,
+    signal,
+    stoppedAt: new Date().toISOString(),
+  });
   options.io.stdout("pimo 已停止");
 }
 

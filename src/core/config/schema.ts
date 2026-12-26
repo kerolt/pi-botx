@@ -28,6 +28,17 @@ export const RuntimeConfigSchema = Type.Object(
         { additionalProperties: false },
       ),
     ),
+    /** 生命周期提示。字段均可省略，缺省时使用 `resolveLifecycleConfig()` 的默认值。 */
+    lifecycle: Type.Optional(
+      Type.Object(
+        {
+          notifyOnExit: Type.Optional(Type.Boolean()),
+          notifyOnStart: Type.Optional(Type.Boolean()),
+          cooldownSeconds: Type.Optional(Type.Integer({ minimum: 0, maximum: 86400 })),
+        },
+        { additionalProperties: false },
+      ),
+    ),
   },
   { additionalProperties: false },
 );
@@ -64,6 +75,30 @@ export function resolveJobsConfig(runtime: RuntimeConfig): ResolvedJobsConfig {
     defaultTimezone: jobs?.defaultTimezone ?? JOBS_DEFAULTS.defaultTimezone,
     catchUpMinutes: jobs?.catchUpMinutes ?? JOBS_DEFAULTS.catchUpMinutes,
     maxConcurrentRuns: jobs?.maxConcurrentRuns ?? JOBS_DEFAULTS.maxConcurrentRuns,
+  };
+}
+
+/** 生命周期提示配置的生效值，字段全部必填。 */
+export interface ResolvedLifecycleConfig {
+  notifyOnExit: boolean;
+  notifyOnStart: boolean;
+  cooldownSeconds: number;
+}
+
+const LIFECYCLE_DEFAULTS: ResolvedLifecycleConfig = {
+  notifyOnExit: true,
+  notifyOnStart: true,
+  cooldownSeconds: 300,
+};
+
+/** 把可选的 `runtime.lifecycle` 展开为完整配置。 */
+export function resolveLifecycleConfig(runtime: RuntimeConfig): ResolvedLifecycleConfig {
+  const lifecycle = runtime.lifecycle;
+
+  return {
+    notifyOnExit: lifecycle?.notifyOnExit ?? LIFECYCLE_DEFAULTS.notifyOnExit,
+    notifyOnStart: lifecycle?.notifyOnStart ?? LIFECYCLE_DEFAULTS.notifyOnStart,
+    cooldownSeconds: lifecycle?.cooldownSeconds ?? LIFECYCLE_DEFAULTS.cooldownSeconds,
   };
 }
 

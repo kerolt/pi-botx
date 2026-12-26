@@ -44,6 +44,10 @@ describe("迁移 7", () => {
     // 把当前库退回到 6，模拟已发布的旧库。
     const legacy = new DatabaseSync(temp.path);
 
+    legacy.exec("DROP TABLE lifecycle_notice_deliveries");
+    legacy.exec("DROP TABLE lifecycle_events");
+    legacy.exec("DROP INDEX inbound_events_conversation_type");
+    legacy.exec("ALTER TABLE inbound_events DROP COLUMN conversation_type");
     legacy.exec("DROP TABLE scheduled_job_runs");
     legacy.exec("DROP TABLE scheduled_jobs");
     legacy.exec("DROP TABLE chat_workspaces");
@@ -59,7 +63,7 @@ describe("迁移 7", () => {
 
     store = StateStore.open({ path: temp.path });
 
-    expect(store.schemaVersion()).toBe(9);
+    expect(store.schemaVersion()).toBe(10);
     expect(store.scheduledJobs.list()).toEqual([]);
     expect(store.scheduledJobRuns.listByJob("missing")).toEqual([]);
   });
@@ -73,8 +77,8 @@ describe("迁移 7", () => {
     raw.close();
     store = StateStore.open({ path: temp.path });
 
-    expect(version).toBe(9);
-    expect(store.schemaVersion()).toBe(9);
+    expect(version).toBe(10);
+    expect(store.schemaVersion()).toBe(10);
   });
 });
 

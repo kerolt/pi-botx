@@ -17,6 +17,7 @@ import {
   ownershipOf,
   renderExecStart,
   renderUnit,
+  unitHasNotifyExitHook,
   unitPaths,
   unitUsesAgentDirectory,
 } from "../../src/cli/systemd/unit.ts";
@@ -58,6 +59,11 @@ describe("单元生成", () => {
     expect(content).toContain('Environment="PI_CODING_AGENT_DIR=/home/tester/.pi/agent"');
     expect(content).toContain("UnsetEnvironment=PI_IM_DATA_DIR");
     expect(content).toContain("ExecStart=/usr/bin/node /opt/pi-im/dist/cli/index.js run");
+    expect(content).toContain(
+      "ExecStopPost=-/usr/bin/node /opt/pi-im/dist/cli/index.js notify-exit",
+    );
+    expect(unitHasNotifyExitHook(content)).toBe(true);
+    expect(unitHasNotifyExitHook("[Service]\nExecStart=/usr/bin/node cli.js run\n")).toBe(false);
     expect(content).toContain("Restart=always");
     expect(content).toContain("RestartSec=5");
     expect(content).toContain("NoNewPrivileges=true");

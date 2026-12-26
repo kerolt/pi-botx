@@ -63,3 +63,22 @@ export function chatKeyOfTargetKey(targetKey: string): string {
 
   return segments.join(KEY_SEPARATOR);
 }
+
+/** 把五段投递目标键还原为投递目标，段数不符或字段不合法时抛出错误。 */
+export function parseDeliveryTargetKey(targetKey: string): DeliveryTarget {
+  const segments = targetKey.split(KEY_SEPARATOR);
+
+  if (segments.length !== 5) {
+    throw new Error(`投递目标键必须是五段：${targetKey}`);
+  }
+
+  const [botId, channel, tenantOrDomain, chatId, threadId] = segments;
+
+  return parseDeliveryTarget({
+    botId,
+    channel,
+    tenantOrDomain,
+    chatId,
+    ...(threadId === "" ? {} : { threadId }),
+  });
+}

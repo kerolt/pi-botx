@@ -31,6 +31,7 @@ export interface ChannelRuntimeStatus {
   botId: string;
   channel: string;
   state: ChannelConnectionState;
+  noticeSupported: boolean;
   detail?: string;
   /** 最近一次成功的面板对账结果。 */
   commands?: ChannelCommandPanelReport;
@@ -165,7 +166,12 @@ export class ChannelManager implements ChannelConnectionControl {
     const existing = this.#adapters.get(bot.id);
 
     if (existing !== undefined) {
-      return statusOf(bot.id, existing, this.#panels.get(bot.id));
+      return statusOf(
+        bot.id,
+        existing,
+        this.#panels.get(bot.id),
+        this.#noticeSupported(existing.capabilities.channel),
+      );
     }
 
     const factory = this.#requireFactory(bot);
@@ -178,7 +184,12 @@ export class ChannelManager implements ChannelConnectionControl {
       throw new ChannelError(`Bot ${bot.id} 连接失败：${messageOf(error)}`, { kind: "upstream" });
     }
 
-    return statusOf(bot.id, adapter, this.#panels.get(bot.id));
+    return statusOf(
+      bot.id,
+      adapter,
+      this.#panels.get(bot.id),
+      this.#noticeSupported(adapter.capabilities.channel),
+    );
   }
 
   /** 断开一个 Bot 的渠道；未连接时幂等返回未连接状态。 */
@@ -187,7 +198,7 @@ export class ChannelManager implements ChannelConnectionControl {
     const adapter = this.#adapters.get(bot.id);
 
     if (adapter === undefined) {
-      return disconnectedStatus(bot);
+      return disconnectedStatus(bot, this.#noticeSupported(bot.channel));
     }
 
     try {
@@ -198,7 +209,7 @@ export class ChannelManager implements ChannelConnectionControl {
 
     this.#adapters.delete(bot.id);
 
-    return disconnectedStatus(bot);
+    return disconnectedStatus(bot, this.#noticeSupported(bot.channel));
   }
 
   /** 该 Bot 的渠道是否支持重建连接。 */
@@ -230,7 +241,12 @@ export class ChannelManager implements ChannelConnectionControl {
       });
     }
 
-    return statusOf(bot.id, adapter, this.#panels.get(bot.id));
+    return statusOf(
+      bot.id,
+      adapter,
+      this.#panels.get(bot.id),
+      this.#noticeSupported(adapter.capabilities.channel),
+    );
   }
 
   /**
@@ -315,8 +331,17 @@ export class ChannelManager implements ChannelConnectionControl {
 
   statuses(): ChannelRuntimeStatus[] {
     return [...this.#adapters.entries()].map(([botId, adapter]) =>
-      statusOf(botId, adapter, this.#panels.get(botId)),
+      statusOf(
+        botId,
+        adapter,
+        this.#panels.get(botId),
+        this.#noticeSupported(adapter.capabilities.channel),
+      ),
     );
+  }
+
+  #noticeSupported(channel: string): boolean {
+    return this.#registry.get(channel)?.createNoticeClient !== undefined;
   }
 }
 
@@ -329,6 +354,7 @@ function statusOf(
   botId: string,
   adapter: ChannelAdapter,
   panel: PanelState | undefined,
+  noticeSupported: boolean,
 ): ChannelRuntimeStatus {
   const status = adapter.status();
 
@@ -336,6 +362,7 @@ function statusOf(
     botId,
     channel: adapter.capabilities.channel,
     state: status.state,
+    noticeSupported,
     ...(status.detail === undefined ? {} : { detail: status.detail }),
     ...(panel?.report === undefined ? {} : { commands: panel.report }),
     ...(panel?.error === undefined ? {} : { commandPanelError: panel.error }),
@@ -343,11 +370,12 @@ function statusOf(
   };
 }
 
-function disconnectedStatus(bot: Bot): ChannelRuntimeStatus {
+function disconnectedStatus(bot: Bot, noticeSupported: boolean): ChannelRuntimeStatus {
   return {
     botId: bot.id,
     channel: bot.channel,
     state: "disconnected",
+    noticeSupported,
     updatedAt: new Date().toISOString(),
   };
 }

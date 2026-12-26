@@ -1,12 +1,23 @@
 import { join } from "node:path";
 import { readCredentialsFile } from "../core/config/credentials.ts";
 import type { PiImPaths } from "../core/config/paths.ts";
+import { resolveLifecycleConfig } from "../core/config/schema.ts";
 import { loadPiImConfigMigrating } from "../core/config/store.ts";
 import { loadPersonas } from "../core/persona/loader.ts";
 import { PiRuntime } from "../core/runtime/runtime.ts";
 import { StateStore } from "../core/state/store.ts";
+import { defaultChannelRegistry } from "./channels.ts";
 import type { CliIo } from "./io.ts";
 import { printJson } from "./io.ts";
+import type { ChannelRegistryFactory } from "./setup.ts";
+import { readOwnedFragment } from "./systemd/service.ts";
+import {
+  assertSystemdAvailable,
+  queryUnit,
+  type SystemdRunner,
+  systemctl,
+} from "./systemd/systemctl.ts";
+import { UNIT_NAME, unitHasNotifyExitHook, unitUsesAgentDirectory } from "./systemd/unit.ts";
 
 export interface DoctorCheck {
   name: string;
@@ -19,14 +30,23 @@ export interface DoctorReport {
   checks: DoctorCheck[];
 }
 
-export interface DoctorCommandOptions {
+export interface DoctorOptions {
+  channelRegistry?: ChannelRegistryFactory;
+  systemctl?: SystemdRunner;
+  unitName?: string;
+}
+
+export interface DoctorCommandOptions extends DoctorOptions {
   paths: PiImPaths;
   json: boolean;
   io: CliIo;
 }
 
-/** 检查配置、凭据权限、人格与凭据引用、数据库和 Pi 运行时。 */
-export async function runDoctor(paths: PiImPaths): Promise<DoctorReport> {
+/** 检查配置、凭据权限、人格与凭据引用、数据库、生命周期提示和 Pi 运行时。 */
+export async function runDoctor(
+  paths: PiImPaths,
+  options: DoctorOptions = {},
+): Promise<DoctorReport> {
   const checks: DoctorCheck[] = [
     await runCheck("config", async () => {
       const { config, migration } = await loadPiImConfigMigrating(paths.configPath);
@@ -92,6 +112,28 @@ export async function runDoctor(paths: PiImPaths): Promise<DoctorReport> {
         store.close();
       }
     }),
+    await runCheck("lifecycle", async () => {
+      const { config } = await loadPiImConfigMigrating(paths.configPath);
+      const lifecycle = resolveLifecycleConfig(config.runtime);
+      const registry = (options.channelRegistry ?? defaultChannelRegistry)(paths);
+      const channels = [
+        ...new Set(config.bots.filter((bot) => bot.enabled).map((bot) => bot.channel)),
+      ];
+      const capabilities = channels.map((channel) => {
+        const supported = registry.get(channel)?.createNoticeClient !== undefined;
+        return `${channel}（${supported ? "支持" : "不支持"}）`;
+      });
+
+      if (lifecycle.notifyOnExit) {
+        await assertManagedUnitHasNotifyExit(paths, options);
+      }
+
+      const exitSwitch = lifecycle.notifyOnExit ? "开启" : "关闭";
+      const startSwitch = lifecycle.notifyOnStart ? "开启" : "关闭";
+      const channelSummary = capabilities.length === 0 ? "无启用渠道" : capabilities.join("，");
+
+      return `退出提示 ${exitSwitch}，启动提示 ${startSwitch}，冷却 ${lifecycle.cooldownSeconds}s；渠道提示能力：${channelSummary}`;
+    }),
     await runCheck("pi-runtime", async () => {
       const runtime = await PiRuntime.create({
         agentDir: paths.agentDir,
@@ -111,7 +153,7 @@ export async function runDoctor(paths: PiImPaths): Promise<DoctorReport> {
 }
 
 export async function doctorCommand(options: DoctorCommandOptions): Promise<number> {
-  const report = await runDoctor(options.paths);
+  const report = await runDoctor(options.paths, options);
 
   if (options.json) {
     printJson(options.io, report);
@@ -122,6 +164,55 @@ export async function doctorCommand(options: DoctorCommandOptions): Promise<numb
   }
 
   return report.ok ? 0 : 1;
+}
+
+/**
+ * 若本机已安装受管且指向当前 agentDir 的 `pimo.service`，检查其是否包含
+ * `ExecStopPost=` 退出钩子；未安装 systemd 或单元属于其他目录时跳过。
+ */
+async function assertManagedUnitHasNotifyExit(
+  paths: PiImPaths,
+  options: DoctorOptions,
+): Promise<void> {
+  const runner = options.systemctl ?? systemctl;
+  const unitName = options.unitName ?? UNIT_NAME;
+
+  let fragmentPath: string | undefined;
+
+  try {
+    await assertSystemdAvailable(runner);
+    const properties = await queryUnit(unitName, runner);
+
+    if (properties.loadState === "not-found") {
+      return;
+    }
+
+    fragmentPath = properties.fragmentPath;
+  } catch {
+    return;
+  }
+
+  if (fragmentPath === undefined) {
+    return;
+  }
+
+  let loaded: Awaited<ReturnType<typeof readOwnedFragment>>;
+
+  try {
+    loaded = await readOwnedFragment(fragmentPath);
+  } catch {
+    return;
+  }
+
+  if (!loaded.owned || !unitUsesAgentDirectory(loaded.content, paths.agentDir)) {
+    return;
+  }
+
+  if (!unitHasNotifyExitHook(loaded.content)) {
+    throw new Error(
+      `已安装的 ${unitName} 缺少 ExecStopPost，请重新运行 pimo service install 更新单元`,
+    );
+  }
 }
 
 async function runCheck(name: string, check: () => Promise<string>): Promise<DoctorCheck> {

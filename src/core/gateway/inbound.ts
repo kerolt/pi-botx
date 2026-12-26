@@ -115,6 +115,7 @@ export class InboundService {
         eventId: message.eventId,
         targetKey,
         receivedAt: message.receivedAt,
+        conversationType: message.conversation.type,
       });
 
       if (!inserted) {

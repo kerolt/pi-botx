@@ -1,7 +1,13 @@
 import type { ChannelCommandPanelReport, ChannelConnectionState } from "../contracts/channel.ts";
 import type { Bot } from "../domain/bot.ts";
 import type { PersonaPreset } from "../domain/persona.ts";
-import type { JobCounts, StateDatabaseInfo, TurnState } from "../state/types.ts";
+import type {
+  JobCounts,
+  LifecycleEventDecision,
+  LifecycleEventKind,
+  StateDatabaseInfo,
+  TurnState,
+} from "../state/types.ts";
 
 export interface GatewayStatus {
   pid: number;
@@ -14,10 +20,29 @@ export interface ChannelStatus {
   botId: string;
   channel: string;
   state: ChannelConnectionState;
+  noticeSupported: boolean;
   detail?: string;
   commands?: ChannelCommandPanelReport;
   commandPanelError?: string;
   updatedAt: string;
+}
+
+export interface LifecycleLastEventSummary {
+  kind: LifecycleEventKind;
+  reason: string;
+  occurredAt: string;
+  decision: LifecycleEventDecision;
+  targetCount: number;
+  deliveredCount: number;
+  failedCount: number;
+  unknownCount: number;
+}
+
+export interface LifecycleStatus {
+  notifyOnExit: boolean;
+  notifyOnStart: boolean;
+  cooldownSeconds: number;
+  lastEvent?: LifecycleLastEventSummary;
 }
 
 export interface StatusResponse {
@@ -27,6 +52,7 @@ export interface StatusResponse {
   database: StateDatabaseInfo;
   sessions: { bindings: number };
   jobs: JobCounts;
+  lifecycle: LifecycleStatus;
 }
 
 export interface BotSummary {

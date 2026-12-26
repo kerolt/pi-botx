@@ -254,6 +254,101 @@ export const MIGRATIONS: readonly Migration[] = [
       `,
     ],
   },
+  {
+    version: 10,
+    name: "lifecycle_notices",
+    statements: [
+      `
+        ALTER TABLE inbound_events
+          ADD COLUMN conversation_type TEXT
+          CHECK (conversation_type IS NULL OR conversation_type IN ('direct', 'group', 'topic'))
+      `,
+      `
+        UPDATE inbound_events
+        SET conversation_type = (
+          SELECT json_extract(t.payload_json, '$.conversation.type')
+          FROM turns t
+          WHERE t.bot_id = inbound_events.bot_id
+            AND t.event_id = inbound_events.event_id
+            AND t.payload_json IS NOT NULL
+            AND json_valid(t.payload_json)
+            AND json_extract(t.payload_json, '$.conversation.type') IN ('direct', 'group', 'topic')
+          LIMIT 1
+        )
+        WHERE conversation_type IS NULL
+      `,
+      `
+        UPDATE inbound_events
+        SET conversation_type = (
+          SELECT i.conversation_type
+          FROM interactions i
+          WHERE i.target_key = inbound_events.target_key
+            AND i.conversation_type IN ('direct', 'group', 'topic')
+          LIMIT 1
+        )
+        WHERE conversation_type IS NULL
+      `,
+      `
+        CREATE INDEX inbound_events_conversation_type
+          ON inbound_events (conversation_type, bot_id, target_key)
+      `,
+      `
+        CREATE TABLE lifecycle_events (
+          id TEXT PRIMARY KEY,
+          kind TEXT NOT NULL CHECK (kind IN ('exit', 'start')),
+          reason TEXT NOT NULL,
+          service_result TEXT,
+          exit_code TEXT,
+          exit_status TEXT,
+          invocation_id TEXT,
+          occurred_at TEXT NOT NULL,
+          decision TEXT NOT NULL CHECK (
+            decision IN (
+              'sent',
+              'disabled',
+              'suppressed_duplicate',
+              'suppressed_cooldown',
+              'no_targets',
+              'no_capable_channel',
+              'send_failed'
+            )
+          ),
+          target_count INTEGER NOT NULL DEFAULT 0,
+          delivered_count INTEGER NOT NULL DEFAULT 0,
+          failed_count INTEGER NOT NULL DEFAULT 0,
+          unknown_count INTEGER NOT NULL DEFAULT 0,
+          detail TEXT
+        ) STRICT
+      `,
+      `
+        CREATE INDEX lifecycle_events_occurred
+          ON lifecycle_events (occurred_at DESC)
+      `,
+      `
+        CREATE INDEX lifecycle_events_invocation_kind
+          ON lifecycle_events (invocation_id, kind)
+          WHERE invocation_id IS NOT NULL
+      `,
+      `
+        CREATE TABLE lifecycle_notice_deliveries (
+          id TEXT PRIMARY KEY,
+          event_id TEXT NOT NULL,
+          bot_id TEXT NOT NULL,
+          channel TEXT NOT NULL,
+          target_key TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('delivered', 'failed', 'unknown', 'skipped')),
+          platform_message_id TEXT,
+          error TEXT,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (event_id) REFERENCES lifecycle_events (id) ON DELETE CASCADE
+        ) STRICT
+      `,
+      `
+        CREATE INDEX lifecycle_notice_deliveries_event
+          ON lifecycle_notice_deliveries (event_id)
+      `,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce(

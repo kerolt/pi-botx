@@ -2,6 +2,7 @@ export * from "./database.ts";
 export * from "./delivery-receipts.ts";
 export * from "./errors.ts";
 export * from "./inbound-events.ts";
+export * from "./lifecycle-events.ts";
 export * from "./migrations.ts";
 export * from "./scheduled-jobs.ts";
 export * from "./session-bindings.ts";

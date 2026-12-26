@@ -18,6 +18,7 @@ import type { ReloadedBot, ReloadResult } from "../core/control/types.ts";
 import { DeliveryService } from "../core/delivery/service.ts";
 import type { Bot } from "../core/domain/bot.ts";
 import { Gateway } from "../core/gateway/gateway.ts";
+import { clearGracefulStopMarker, LifecycleNoticeService } from "../core/lifecycle/index.ts";
 import { ConnectionWatchdog } from "../core/network/index.ts";
 import { loadPersonas } from "../core/persona/loader.ts";
 import {
@@ -71,6 +72,8 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
   try {
     // 进程锁保护陈旧端点清理与绑定，并覆盖整个运行期。
     lock = await acquireRunLock(paths.dataDir);
+    // 清理可能残留的优雅停止标记，避免影响后续退出判定。
+    await clearGracefulStopMarker(paths.dataDir);
 
     // 先占住控制端点。第二个 run 必须在恢复队列或连接渠道前失败。
     control = new ControlServer({ socketPath: controlSocketPath(paths.dataDir) });
@@ -111,10 +114,12 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
     // 投递在渠道启动前绑定，确保渠道连接期间的入站不会漏投。
     delivery.attach(gateway);
 
+    const registry = options.channelRegistry?.(paths) ?? new Map();
+
     channelManager = new ChannelManager({
       bots: config.bots,
       credentials,
-      registry: options.channelRegistry?.(paths) ?? new Map(),
+      registry,
       commands: COMMAND_SPECS.map((spec) => ({
         name: spec.name.slice(1),
         description: spec.description,
@@ -161,6 +166,24 @@ export async function startAgentRuntime(options: AgentRuntimeOptions = {}): Prom
       },
     });
     control.attach(service);
+
+    // 渠道连接与调度均已恢复，按尽力而为发送启动提示，不阻塞或中断主进程。
+    try {
+      const lifecycleService = new LifecycleNoticeService({
+        config,
+        credentials,
+        state,
+        registry,
+        dataDir: paths.dataDir,
+      });
+      const invocationId =
+        process.env.INVOCATION_ID === undefined || process.env.INVOCATION_ID.trim() === ""
+          ? undefined
+          : process.env.INVOCATION_ID.trim();
+      await lifecycleService.notifyStart(invocationId === undefined ? {} : { invocationId });
+    } catch (error) {
+      console.error(`[lifecycle] 启动提示发送失败：${messageOf(error)}`);
+    }
   } catch (error) {
     await stopResources(watchdog, control, delivery, channelManager, gateway, state, lock);
     throw error;

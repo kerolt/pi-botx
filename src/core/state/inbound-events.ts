@@ -1,9 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
+import { readString } from "./rows.ts";
 import type { InboundEventRecord } from "./types.ts";
 
 const INSERT_SQL = `
-  INSERT INTO inbound_events (bot_id, event_id, target_key, received_at)
-  VALUES (?, ?, ?, ?)
+  INSERT INTO inbound_events (bot_id, event_id, target_key, received_at, conversation_type)
+  VALUES (?, ?, ?, ?, ?)
   ON CONFLICT (bot_id, event_id) DO NOTHING
 `;
 
@@ -22,7 +23,13 @@ export class InboundEventRepository {
   insert(event: InboundEventRecord): boolean {
     const result = this.#db
       .prepare(INSERT_SQL)
-      .run(event.botId, event.eventId, event.targetKey, event.receivedAt);
+      .run(
+        event.botId,
+        event.eventId,
+        event.targetKey,
+        event.receivedAt,
+        event.conversationType ?? null,
+      );
 
     return Number(result.changes) === 1;
   }
@@ -33,5 +40,20 @@ export class InboundEventRepository {
       .get(botId, eventId);
 
     return row !== undefined;
+  }
+
+  /** 列出指定会话类型下已去重的目标键，供生命周期私聊目标解析使用。 */
+  listDistinctTargetKeysByConversationType(conversationType: string): string[] {
+    return this.#db
+      .prepare(
+        `
+          SELECT DISTINCT target_key
+          FROM inbound_events
+          WHERE conversation_type = ?
+          ORDER BY target_key
+        `,
+      )
+      .all(conversationType)
+      .map((row) => readString(row, "target_key"));
   }
 }

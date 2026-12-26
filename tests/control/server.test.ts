@@ -76,8 +76,13 @@ describe("控制接口", () => {
     expect(status.gateway.startedAt).toMatch(/Z$/);
     expect(status.channels).toEqual([]);
     expect(status.queue.queued).toBe(0);
-    expect(status.database.schemaVersion).toBe(9);
+    expect(status.database.schemaVersion).toBe(10);
     expect(status.sessions.bindings).toBe(0);
+    expect(status.lifecycle).toMatchObject({
+      notifyOnExit: true,
+      notifyOnStart: true,
+      cooldownSeconds: 300,
+    });
   });
 
   it("列出与查看机器人，不泄露凭据内容", async () => {

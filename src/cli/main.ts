@@ -86,6 +86,20 @@ function createProgram(io: CliIo, setExitCode: (code: number) => void): Command 
     });
 
   program
+    .command("notify-exit")
+    .description("发送退出生命周期提示（供 systemd ExecStopPost 调用）")
+    .option("--json", "JSON 输出")
+    .action(async (options: CommonOptions) => {
+      const { notifyExitCommand } = await import("./commands/notify-exit.ts");
+
+      await notifyExitCommand({
+        paths: selectedPaths(program, options),
+        json: options.json ?? false,
+        io,
+      });
+    });
+
+  program
     .command("status")
     .description("查看网关状态")
     .option("--json", "JSON 输出")

@@ -62,6 +62,7 @@ describe("CLI 只读命令", () => {
 
     expect(stdout.join("\n")).toContain("网关：运行中");
     expect(stdout.join("\n")).toContain("会话绑定：0");
+    expect(stdout.join("\n")).toContain("生命周期提示：退出提示 开启，启动提示 开启");
   });
 
   it("bot list 与 bot show 输出 JSON", async () => {
@@ -148,7 +149,12 @@ describe("CLI 只读命令", () => {
 
     expect(code).toBe(0);
     expect(report.ok).toBe(true);
-    expect(report.checks).toHaveLength(8);
+    expect(report.checks).toHaveLength(9);
+
+    const lifecycleCheck = report.checks.find((check) => check.name === "lifecycle");
+    expect(lifecycleCheck?.ok).toBe(true);
+    expect(lifecycleCheck?.detail).toContain("退出提示 开启，启动提示 开启");
+    expect(lifecycleCheck?.detail).toContain("feishu（支持）");
 
     const runtimeCheck = report.checks.find((check) => check.name === "pi-runtime");
     expect(runtimeCheck?.ok).toBe(true);
